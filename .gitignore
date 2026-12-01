@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Environment — never commit an API key. Matches .env in any directory
+# (incl. app/.env); keeps .env.example tracked.
+.env
+.env.*
+!.env.example
+
+# Snapshots of real estates hold your topology; keep them out of git.
+# The demo is fictional and tracked.
+merakimap-snapshot-*.yaml
+*.csv
+
+# Logs / OS / IDE
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

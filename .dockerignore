@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+app/.env
+*.log
+.git
+tests/
+*.md
+merakimap-snapshot-*.yaml

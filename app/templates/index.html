@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meraki Mapper</title>
+    <script src="{{ url_for('static', filename='vendor/cytoscape.min.js') }}"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .container { display: flex; height: 100vh; }
+
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-right: 1px solid #ddd;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+        .header {
+            background: #1f6f43;
+            color: white;
+            padding: 15px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header h1 { font-size: 24px; margin: 0; }
+
+        #cy { flex: 1; background: #fafafa; }
+
+        .section { margin-bottom: 20px; }
+
+        .version {
+            font-size: 11px; font-weight: 500; color: #888;
+            letter-spacing: 0; text-transform: none;
+        }
+
+        .section h3 {
+            font-size: 14px; font-weight: 600; color: #333;
+            margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        select, input {
+            width: 100%; padding: 8px; margin-bottom: 8px;
+            border: 1px solid #ddd; border-radius: 4px; font-size: 13px;
+        }
+
+        select:focus, input:focus {
+            outline: none; border-color: #1f6f43;
+            box-shadow: 0 0 0 3px rgba(31, 111, 67, 0.12);
+        }
+
+        button {
+            width: 100%; padding: 10px; margin-bottom: 8px;
+            background: #1f6f43; color: white; border: none; border-radius: 4px;
+            cursor: pointer; font-size: 13px; font-weight: 500; transition: background 0.2s;
+        }
+        button:hover { background: #185a36; }
+        button:active { background: #124529; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+
+        .status {
+            padding: 10px; background: #f0f0f0; border-radius: 4px;
+            font-size: 12px; margin-bottom: 10px; color: #666; word-break: break-word;
+        }
+        .status.loading { background: #fff3cd; color: #856404; }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+
+        .info-panel, .legend, .detail-panel {
+            background: #f9f9f9; padding: 10px; border-radius: 4px;
+            font-size: 12px; line-height: 1.6;
+        }
+        .info-panel strong { color: #1f6f43; }
+
+        .legend-item { display: flex; align-items: center; margin-bottom: 8px; }
+        .legend-color { width: 16px; height: 16px; border-radius: 50%; margin-right: 8px; flex-shrink: 0; }
+
+        .field-label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; }
+        .field-hint { font-size: 11px; color: #888; line-height: 1.4; margin-bottom: 8px; }
+
+        .org-color { background: #fbfaf5; border: 3px solid #5c5c5c; border-radius: 3px; }
+        .net-color { background: #e8f5ec; border: 2px dashed #1f6f43; border-radius: 3px; }
+        .net-problem { background: #e8f5ec; border: 3px solid #c77700; border-radius: 3px; }
+        .net-collapsed { background: #b7dcc4; border: 2px dashed #1f6f43; border-radius: 3px; }
+        .not-scanned { background: #eef1f4; border: 2px dotted #7a8a99; border-radius: 3px; }
+        .appliance-color { background: #155e75; border-radius: 3px; }
+        .switch-color { background: #2f6fb0; border-radius: 3px; }
+        .wireless-color { background: #2d9a5a; border-radius: 3px; }
+        .camera-color { background: #8e44ad; border-radius: 3px; }
+        .other-color { background: #6b7280; border-radius: 3px; }
+        .offline-color { background: #fff; border: 3px dashed #d13438; border-radius: 3px; }
+        .alerting-color { background: #fff; border: 3px solid #e3a008; border-radius: 3px; }
+        .neighbor-color { background: #fff; border: 2px dotted #6b7280; border-radius: 3px; }
+        .peer-color { background: #4b5563; border-radius: 3px; }
+        .link-line { background: #7a7a7a; border-radius: 0; height: 3px; }
+        .vpn-line { background: repeating-linear-gradient(90deg, #107c10 0 5px, transparent 5px 8px); border-radius: 0; height: 3px; }
+        .vpn-down-line { background: repeating-linear-gradient(90deg, #d13438 0 5px, transparent 5px 8px); border-radius: 0; height: 3px; }
+        .vpn-half-line { background: repeating-linear-gradient(90deg, #c77700 0 5px, transparent 5px 8px); border-radius: 0; height: 3px; }
+        .ipsec-line { background: repeating-linear-gradient(90deg, #6d28d9 0 2px, transparent 2px 5px); border-radius: 0; height: 3px; }
+
+        .detail-panel .detail-item { padding: 6px 0; border-bottom: 1px solid #eee; }
+        .detail-panel .detail-item:last-child { border-bottom: none; }
+        .detail-label { font-weight: 600; color: #1f6f43; }
+        .detail-problem { color: #b42318; font-weight: 600; }
+        .detail-panel table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px; }
+        .detail-panel td, .detail-panel th { text-align: left; padding: 2px 4px; vertical-align: top; }
+        .detail-panel th { color: #555; font-weight: 600; border-bottom: 1px solid #ddd; }
+
+        button.back-btn { background: #666; }
+        button.back-btn:hover { background: #555; }
+
+        .filter-actions { display: flex; gap: 8px; }
+        .filter-actions button { flex: 1; padding: 6px; font-size: 12px; background: #eee; color: #333; }
+        .filter-actions button:hover { background: #ddd; }
+
+        .pick-list {
+            max-height: 200px; overflow-y: auto; border: 1px solid #ddd;
+            border-radius: 4px; padding: 6px; margin-bottom: 8px;
+        }
+        .pick-item {
+            display: flex; align-items: center; font-size: 12px;
+            padding: 3px 2px; cursor: pointer; word-break: break-word;
+        }
+        .pick-item:hover { background: #eef7f1; }
+        .pick-item input { width: auto; margin: 0 8px 0 0; flex-shrink: 0; }
+        .pick-item.disabled-org { color: #999; }
+        .pick-empty { font-size: 12px; color: #888; padding: 4px 2px; }
+
+        .problem-list { list-style: none; font-size: 12px; line-height: 1.5; }
+        .problem-list li {
+            padding: 5px 6px; border-left: 3px solid #d13438; background: #fdf2f2;
+            margin-bottom: 4px; border-radius: 2px; cursor: pointer;
+        }
+        .problem-list li.warn { border-left-color: #c77700; background: #fdf8ef; }
+        .problem-list li.note { border-left-color: #9ca3af; background: #f6f6f6; cursor: default; }
+        .problem-list li:hover { filter: brightness(0.97); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="section">
+                <h3>Meraki Mapper <span class="version">v{{ version }}</span></h3>
+                <div id="authStatus" class="status">Checking Meraki API key…</div>
+                <div id="sourceInfo" style="display:none; font-size:11px; color:#777; margin-bottom:8px; word-break:break-all;"></div>
+            </div>
+
+            <div class="section">
+                <h3>Organizations</h3>
+                <div class="filter-actions">
+                    <button onclick="setListedOrgs(true)">Select All</button>
+                    <button onclick="setListedOrgs(false)">Clear</button>
+                </div>
+                <input type="text" id="orgSearch" placeholder="Search organizations…" oninput="renderOrgList()">
+                <div id="orgList" class="pick-list"></div>
+                <div class="field-hint">Tick more than one to draw them side by side.</div>
+                <div id="orgStatus" class="status" style="display:none;"></div>
+            </div>
+
+            <div class="section">
+                <h3>Scan</h3>
+                <button onclick="scanOrganizations()" id="scanBtn">Scan</button>
+                <div id="scanStatus" class="status" style="display:none;"></div>
+            </div>
+
+            <div class="section" id="problemSection" style="display:none;">
+                <h3>Problems</h3>
+                <ul id="problemList" class="problem-list"></ul>
+            </div>
+
+            <div class="section" id="netFilterSection" style="display:none;">
+                <h3>Networks</h3>
+                <div class="filter-actions">
+                    <button onclick="setListedNetworks(true)">Select All</button>
+                    <button onclick="setListedNetworks(false)">Clear</button>
+                </div>
+                <input type="text" id="netSearch" placeholder="Search names and tags…" oninput="renderNetworkList()">
+                <div id="netList" class="pick-list"></div>
+                <div id="netStatus" class="status" style="display:none;"></div>
+            </div>
+
+            <div class="section" id="limitSection" style="display:none;">
+                <h3>Device Detail</h3>
+                <label class="field-label" for="renderLimit">Draw devices in networks with at most</label>
+                <input type="number" id="renderLimit" min="0" max="2000" value="30"
+                       onchange="setRenderLimit(this.value)">
+                <div class="field-hint">
+                    switches, APs and other devices. Busier networks collapse to
+                    their appliances and a summary you can click into — set 0 to
+                    collapse them all.
+                </div>
+                <div id="limitStatus" class="status" style="display:none;"></div>
+            </div>
+
+            <div class="section" id="detailSection" style="display:none;">
+                <h3>Network Detail</h3>
+                <button class="back-btn" onclick="backToOverview()">&larr; Back to Overview (Esc)</button>
+                <div id="detailPanel" class="detail-panel"></div>
+            </div>
+
+            <div class="section" id="selectionSection" style="display:none;">
+                <h3 id="selectionTitle">Selected</h3>
+                <div id="selectionPanel" class="detail-panel"></div>
+            </div>
+
+            <div class="section">
+                <h3>Graph Info</h3>
+                <div id="graphInfo" class="info-panel" style="display:none;">
+                    <strong>Organizations:</strong><br><span id="infoOrgs"></span><br><br>
+                    <strong>Networks:</strong><br><span id="infoNets">0</span><br><br>
+                    <strong>Devices:</strong><br><span id="infoDevices">0</span><br><br>
+                    <strong>AutoVPN tunnels:</strong><br><span id="infoVpn">0</span><br><br>
+                    <strong>Nodes / edges drawn:</strong><br><span id="infoElements">0</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Legend</h3>
+                <div class="legend">
+                    <div class="legend-item"><div class="legend-color org-color"></div><span>Organization (when several)</span></div>
+                    <div class="legend-item"><div class="legend-color net-color"></div><span>Network</span></div>
+                    <div class="legend-item"><div class="legend-color net-problem"></div><span>Network with a problem</span></div>
+                    <div class="legend-item"><div class="legend-color net-collapsed"></div><span>Collapsed (click to expand)</span></div>
+                    <div class="legend-item"><div class="legend-color not-scanned"></div><span>VPN peer network not scanned</span></div>
+                    <div class="legend-item"><div class="legend-color appliance-color"></div><span>Appliance (MX / Z)</span></div>
+                    <div class="legend-item"><div class="legend-color switch-color"></div><span>Switch (MS)</span></div>
+                    <div class="legend-item"><div class="legend-color wireless-color"></div><span>Access point (MR)</span></div>
+                    <div class="legend-item"><div class="legend-color camera-color"></div><span>Camera (MV)</span></div>
+                    <div class="legend-item"><div class="legend-color other-color"></div><span>Sensor, cellular gateway, other</span></div>
+                    <div class="legend-item"><div class="legend-color alerting-color"></div><span>Alerting</span></div>
+                    <div class="legend-item"><div class="legend-color offline-color"></div><span>Offline</span></div>
+                    <div class="legend-item"><div class="legend-color neighbor-color"></div><span>Non-Meraki LLDP/CDP neighbour</span></div>
+                    <div class="legend-item"><div class="legend-color peer-color"></div><span>Non-Meraki VPN peer</span></div>
+                    <div class="legend-item"><div class="legend-color link-line"></div><span>Physical link (LLDP/CDP)</span></div>
+                    <div class="legend-item"><div class="legend-color vpn-line"></div><span>AutoVPN, both sides up (arrow: to hub)</span></div>
+                    <div class="legend-item"><div class="legend-color vpn-half-line"></div><span>AutoVPN seen from one side only</span></div>
+                    <div class="legend-item"><div class="legend-color vpn-down-line"></div><span>VPN unreachable</span></div>
+                    <div class="legend-item"><div class="legend-color ipsec-line"></div><span>IPsec to non-Meraki peer</span></div>
+                </div>
+            </div>
+
+            <div class="section" id="exportSection" style="display:none;">
+                <h3>Export</h3>
+                <button onclick="exportGraphImage()">Download PNG</button>
+                <button onclick="exportGraphJson()">Download JSON</button>
+                <div class="field-hint">
+                    The PNG matches what's on screen, filters and all. The JSON
+                    is the whole scan, including collapsed networks.
+                </div>
+                <div id="exportStatus" class="status" style="display:none;"></div>
+            </div>
+
+            <div class="section">
+                <button onclick="clearGraph()">Clear Graph</button>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="header">
+                <h1 id="diagramTitle">Meraki Topology</h1>
+            </div>
+            <div id="cy"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
