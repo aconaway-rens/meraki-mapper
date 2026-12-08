@@ -20,7 +20,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from meraki_ingest import ALL_PARTS, MerakiError, _wants
+from meraki_ingest import ALL_PARTS, MerakiError, count_reads, plan_parts, read_part
 from version import __version__
 
 logger = logging.getLogger(__name__)
@@ -239,7 +239,6 @@ def snapshot_organization(
     (and noted), which a reader sees as "not recorded" rather than as empty.
     """
     from concurrent.futures import ThreadPoolExecutor
-    from meraki_ingest import PART_GETTERS
 
     org_id = org["id"]
     record: Dict[str, Any] = {
@@ -260,24 +259,13 @@ def snapshot_organization(
         except MerakiError as e:
             warnings.append(f"{key.replace('_', ' ')}: {e.short}")
 
-    has_devices = {d["network_id"] for d in record["devices"]}
-    jobs = [
-        (net, part) for net in record["networks"] for part in ALL_PARTS
-        if _wants(part, net) and (part != "topology" or net["id"] in has_devices)
-    ]
+    jobs = plan_parts(record["networks"], record["devices"], ALL_PARTS)
     if progress:
-        progress(f"  {org['name']}: {len(record['networks'])} networks, {len(jobs)} per-network reads")
-
-    def one(job):
-        net, part = job
-        try:
-            return net, part, getattr(ingestor, PART_GETTERS[part])(net["id"]), None
-        except MerakiError as e:
-            return net, part, None, e.short
+        progress(f"  {org['name']}: {len(record['networks'])} networks, {count_reads(jobs)} reads")
 
     per_network: Dict[str, Dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for net, part, value, error in pool.map(one, jobs):
+        for net, part, value, error in pool.map(lambda job: read_part(ingestor, job), jobs):
             if error:
                 warnings.append(f"{net['name']} {part.replace('_', ' ')}: {error}")
             else:
@@ -410,3 +398,14 @@ class SnapshotIngestor:
 
     def get_topology(self, network_id):
         return self._net(network_id, "topology")
+
+    def get_neighbors(self, network_id, serials=None):
+        # Snapshots from before v0.2.0 have no per-port neighbours; the
+        # link-layer topology still draws, so that's a note, not a failure.
+        try:
+            return self._net(network_id, "neighbors")
+        except MerakiError:
+            if network_id in self.network_org:
+                self._note_once("neighbors", "This snapshot has no per-port LLDP/CDP neighbours recorded.")
+                return {"by_device": {}, "errors": []}
+            raise

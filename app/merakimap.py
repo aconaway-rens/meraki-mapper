@@ -8,7 +8,7 @@
     python app/merakimap.py vpn       [--peer GLOB] [--third-party] [--problems]
     python app/merakimap.py routes    [--subnet CIDR] [--disabled]
     python app/merakimap.py firewall  [--port 443] [--src IP] [--dst CIDR] [--policy deny]
-    python app/merakimap.py neighbors [--device GLOB] [--non-meraki]
+    python app/merakimap.py neighbors [--device GLOB] [--non-meraki] [--no-endpoints]
     python app/merakimap.py export    [--org '*']      then any command with --file
 
 Reads with the app's own API key (MERAKI_DASHBOARD_API_KEY, or app/.env).
@@ -41,7 +41,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 from meraki_client import MerakiError, NoApiKey  # noqa: E402
 from meraki_ingest import (  # noqa: E402
-    MerakiIngestor, find_vpn_overlaps, scan_organization, vpn_subnets,
+    MerakiIngestor, find_vpn_overlaps, is_endpoint, norm_port, scan_organization, vpn_subnets,
 )
 from snapshot import SnapshotError, SnapshotIngestor, snapshot_organization, write_snapshot, yaml_dump  # noqa: E402
 from version import __version__  # noqa: E402
@@ -59,7 +59,7 @@ PARTS = {
     "vpn": ["site_to_site"],
     "routes": ["static_routes", "site_to_site"],
     "firewall": ["firewall"],
-    "neighbors": ["topology"],
+    "neighbors": ["topology", "neighbors"],
 }
 # Commands about the appliance only offer networks that have one.
 APPLIANCE_KINDS = {"vlans", "uplinks", "vpn", "routes", "firewall"}
@@ -300,9 +300,33 @@ def build_objects(scan: Dict[str, Any], kind: str) -> List[Dict[str, Any]]:
                 out.append({"org": org, "network": n["name"], **r})
 
     elif kind == "neighbors":
+        # Each device's own per-port report first: it names the local port,
+        # VLAN and capabilities. Then link-layer links no port report covered.
         dev_names = device_names(scan)
+        macs = scan.get("all_device_macs") or {}
         for n in scan["networks"]:
-            topo = per.get(n["id"], {}).get("topology")
+            parts = per.get(n["id"], {})
+            lan_ips = {d["lan_ip"]: d["serial"] for d in scan["devices"]
+                       if d.get("network_id") == n["id"] and d.get("lan_ip")}
+            covered = set()
+            for serial, entries in ((parts.get("neighbors") or {}).get("by_device") or {}).items():
+                for e in entries or []:
+                    remote = macs.get(e.get("mac") or "") or lan_ips.get(e.get("mgmt_ip") or "")
+                    remote = remote if remote != serial else None
+                    covered.add((serial, norm_port(e.get("port"))))
+                    if remote:
+                        covered.add((remote, norm_port(e.get("remote_port"))))
+                    out.append({"org": org, "network": n["name"], "device": dev_names.get(serial, serial),
+                                "port": e.get("port"),
+                                "neighbor": dev_names.get(remote, remote) if remote else e.get("name") or "",
+                                "neighbor_port": e.get("remote_port"), "protocol": e.get("protocol"),
+                                "neighbor_meraki": bool(remote), "endpoint": not remote and is_endpoint(e),
+                                "platform": "" if remote else e.get("platform") or "",
+                                "mgmt_ip": e.get("mgmt_ip") or "", "native_vlan": e.get("native_vlan"),
+                                "capabilities": e.get("capabilities") or "",
+                                "description": "" if remote else e.get("description") or ""})
+
+            topo = parts.get("topology")
             if not topo:
                 continue
             nodes = topo.get("nodes", {})
@@ -311,8 +335,9 @@ def build_objects(scan: Dict[str, Any], kind: str) -> List[Dict[str, Any]]:
                 info = nodes.get(end["node"], {})
                 serial = end.get("serial") or info.get("serial")
                 if serial:
-                    return {"name": dev_names.get(serial, serial), "meraki": True, "platform": "", "mgmt_ip": ""}
-                return {"name": info.get("name") or end["node"], "meraki": False,
+                    return {"serial": serial, "name": dev_names.get(serial, serial), "meraki": True,
+                            "platform": "", "mgmt_ip": ""}
+                return {"serial": None, "name": info.get("name") or end["node"], "meraki": False,
                         "platform": info.get("platform") or "", "mgmt_ip": info.get("mgmt_ip") or ""}
 
             for link in topo.get("links", []):
@@ -320,9 +345,12 @@ def build_objects(scan: Dict[str, Any], kind: str) -> List[Dict[str, Any]]:
                 pa, pb = link["a"].get("port"), link["b"].get("port")
                 if not a["meraki"] and b["meraki"]:
                     a, b, pa, pb = b, a, pb, pa
+                if (a["serial"], norm_port(pa)) in covered or (b["serial"] and (b["serial"], norm_port(pb)) in covered):
+                    continue
                 out.append({"org": org, "network": n["name"], "device": a["name"], "port": pa,
                             "neighbor": b["name"], "neighbor_port": pb, "protocol": link.get("protocol"),
-                            "neighbor_meraki": b["meraki"], "platform": b["platform"], "mgmt_ip": b["mgmt_ip"]})
+                            "neighbor_meraki": b["meraki"], "endpoint": False, "platform": b["platform"],
+                            "mgmt_ip": b["mgmt_ip"], "native_vlan": None, "capabilities": "", "description": ""})
     return out
 
 
@@ -439,6 +467,8 @@ def keep(obj: Dict[str, Any], args, kind: str) -> bool:
             return False
         if args.non_meraki and obj["neighbor_meraki"]:
             return False
+        if args.no_endpoints and obj["endpoint"]:
+            return False
     return True
 
 
@@ -463,7 +493,7 @@ HEADERS = {
     "vpn": ["NETWORK", "MODE", "HUBS", "PEER", "TYPE", "REACHABILITY", "OTHER SIDE", "PROBLEM"],
     "routes": ["NETWORK", "NAME", "SUBNET", "NEXT HOP", "VLAN", "ENABLED", "IN VPN"],
     "firewall": ["NETWORK", "#", "POLICY", "PROTO", "SOURCE", "SPORT", "DEST", "DPORT", "COMMENT"],
-    "neighbors": ["NETWORK", "DEVICE", "PORT", "NEIGHBOR", "PORT", "PROTO", "PLATFORM", "MGMT IP"],
+    "neighbors": ["NETWORK", "DEVICE", "PORT", "NEIGHBOR", "PORT", "PROTO", "VLAN", "PLATFORM", "MGMT IP"],
 }
 
 
@@ -500,7 +530,8 @@ def row_of(obj: Dict[str, Any], kind: str, cap: Optional[int]) -> List[str]:
                 obj["comment"]]
     if kind == "neighbors":
         return [obj["network"], obj["device"], s(obj["port"]), obj["neighbor"] + ("" if obj["neighbor_meraki"] else " *"),
-                s(obj["neighbor_port"]), (obj["protocol"] or "").upper(), obj["platform"][:CELL_WIDTH], obj["mgmt_ip"]]
+                s(obj["neighbor_port"]), (obj["protocol"] or "").upper(), s(obj["native_vlan"]),
+                obj["platform"][:CELL_WIDTH], obj["mgmt_ip"]]
     raise ValueError(kind)
 
 
@@ -685,6 +716,7 @@ def build_parser() -> argparse.ArgumentParser:
     nb = commands.add_parser("neighbors", aliases=["links"], parents=[common], help="LLDP/CDP links")
     nb.add_argument("--device", action="append", metavar="GLOB", help="either end's name")
     nb.add_argument("--non-meraki", action="store_true", help="only links to non-Meraki neighbours")
+    nb.add_argument("--no-endpoints", action="store_true", help="leave out phones and hosts")
 
     export = commands.add_parser("export", help="save everything to one YAML snapshot, readable later with --file")
     export.add_argument("--org", metavar="ORG", action="append",

@@ -25,11 +25,15 @@ logger = logging.getLogger(__name__)
 # a CSV or YAML file is a credential leak.
 SECRET_KEY = re.compile(r"secret|psk|password|passphrase|sharedkey", re.IGNORECASE)
 
-# Per-network parts. The web app draws the first four; the CLI and export add
-# the rest. Each needs a product type in the network to be worth asking for.
-WEB_PARTS = ("vlans", "site_to_site", "static_routes", "topology")
+# Per-network parts. The web app draws these; the CLI and export add the
+# rest. Each needs a product type in the network to be worth asking for.
+WEB_PARTS = ("vlans", "site_to_site", "static_routes", "topology", "neighbors")
 ALL_PARTS = WEB_PARTS + ("firewall",)
 APPLIANCE_PARTS = {"vlans", "site_to_site", "static_routes", "firewall"}
+
+# Devices whose ports are asked what LLDP/CDP hears on them, one call each.
+# Cameras and sensors hang off a switch port the switch already reports.
+NEIGHBOR_KINDS = {"appliance", "switch", "wireless", "cellularGateway"}
 
 # Draw order inside a network: the edge of the network first, access last.
 PRODUCT_TIER = {
@@ -51,6 +55,94 @@ def without_secrets(value: Any) -> Any:
 
 def _list(value: Any) -> List[Any]:
     return value if isinstance(value, list) else []
+
+
+def norm_mac(value: Any) -> Optional[str]:
+    """A MAC address as 12 lowercase hex digits, or None if it isn't one.
+
+    LLDP chassis IDs and CDP device IDs are often a MAC in some spelling
+    ("0c8d.db12.3456", "0C-8D-DB-12-34-56"); often they're a hostname.
+    """
+    if not value:
+        return None
+    digits = re.sub(r"[^0-9a-fA-F]", "", str(value))
+    stripped = re.sub(r"[\s:.\-]", "", str(value))
+    if len(digits) != 12 or len(stripped) != 12:
+        return None
+    return digits.lower()
+
+
+_PORT_PREFIXES = (
+    ("hundredgigabitethernet", "hu"), ("fortygigabitethernet", "fo"), ("twentyfivegige", "twe"),
+    ("tengigabitethernet", "te"), ("twogigabitethernet", "tw"), ("gigabitethernet", "gi"),
+    ("fastethernet", "fa"), ("ethernet", "eth"), ("port-channel", "po"),
+)
+
+
+def norm_port(value: Any) -> str:
+    """A port name to compare two reports of the same port by.
+
+    Meraki says "8" or "Port 8"; CDP says "GigabitEthernet1/0/8" where LLDP
+    says "Gi1/0/8". Lowercased, "port" dropped, long names shortened.
+    """
+    text = re.sub(r"\s+", "", str(value or "")).lower()
+    text = re.sub(r"^port", "", text)
+    for long, short in _PORT_PREFIXES:
+        if text.startswith(long):
+            return short + text[len(long):]
+    return text
+
+
+def is_endpoint(entry: Dict[str, Any]) -> bool:
+    """A phone or a host, not network gear: listed, but not drawn.
+
+    Judged from the advertised capabilities. A device that advertises none
+    is assumed to be gear — better drawn once too often than missed.
+    """
+    caps = str(entry.get("capabilities") or "").lower()
+    if not caps:
+        return False
+    # Phones advertise Bridge too, for the PC port behind them.
+    if "phone" in caps:
+        return True
+    if any(word in caps for word in ("router", "bridge", "switch", "wlan", "access point", "repeater")):
+        return False
+    return any(word in caps for word in ("station", "host"))
+
+
+def parse_lldp_cdp(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Flatten /devices/{serial}/lldpCdp into one entry per local port.
+
+    A port that hears both LLDP and CDP from the same neighbour gets one
+    entry with both protocols; each field takes LLDP's word first, except
+    platform and version, which only CDP says plainly.
+    """
+    out = []
+    ports = data.get("ports") if isinstance(data, dict) else None
+    for key, info in (ports or {}).items():
+        info = info or {}
+        lldp = info.get("lldp") or {}
+        cdp = info.get("cdp") or {}
+        if not lldp and not cdp:
+            continue
+        description = str(lldp.get("systemDescription") or "")
+        mac = norm_mac(info.get("deviceMac")) or norm_mac(lldp.get("chassisId")) or norm_mac(cdp.get("deviceId"))
+        out.append({
+            "port": str(lldp.get("sourcePort") or cdp.get("sourcePort") or key),
+            "protocol": "+".join(p for p, d in (("lldp", lldp), ("cdp", cdp)) if d),
+            "name": lldp.get("systemName") or cdp.get("deviceId") or info.get("deviceMac") or "",
+            "remote_port": str(lldp.get("portId") or cdp.get("portId") or ""),
+            "port_description": lldp.get("portDescription") or "",
+            "platform": cdp.get("platform") or cdp.get("model") or (description.splitlines()[0] if description else ""),
+            "description": description,
+            "version": cdp.get("version") or "",
+            "mgmt_ip": lldp.get("managementAddress") or cdp.get("address") or "",
+            "mac": mac,
+            "native_vlan": cdp.get("nativeVlan") or lldp.get("portVlan"),
+            "capabilities": lldp.get("systemCapabilities") or cdp.get("capabilities") or "",
+        })
+    out.sort(key=lambda e: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", e["port"])])
+    return out
 
 
 def _split(value: Any) -> List[str]:
@@ -309,6 +401,40 @@ class MerakiIngestor:
         data = self.client.get(f"/networks/{network_id}/topology/linkLayer") or {}
         return parse_link_layer(data)
 
+    def get_device_neighbors(self, serial: str) -> List[Dict[str, Any]]:
+        """What LLDP and CDP hear on each of one device's ports."""
+        return parse_lldp_cdp(self.client.get(f"/devices/{serial}/lldpCdp") or {})
+
+    def get_neighbors(self, network_id: str, serials: Optional[List[str]] = None) -> Dict[str, Any]:
+        """Per-port LLDP/CDP neighbours of each listed device in a network.
+
+        One call per device — Meraki has no network-wide form — four at a
+        time under the client's shared throttle. A device that can't be read
+        (offline too long, a model without the endpoint) is listed in
+        ``errors``; only if every one fails does the part fail.
+        """
+        serials = list(serials or [])
+        by_device: Dict[str, List[Dict[str, Any]]] = {}
+        errors: List[str] = []
+        first: Optional[MerakiError] = None
+
+        def one(serial):
+            try:
+                return serial, self.get_device_neighbors(serial), None
+            except MerakiError as e:
+                return serial, None, e
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for serial, ports, error in pool.map(one, serials):
+                if error:
+                    first = first or error
+                    errors.append(f"{serial}: {error.short}")
+                else:
+                    by_device[serial] = ports
+        if serials and not by_device and first:
+            raise first
+        return {"by_device": by_device, "errors": errors}
+
 
 def parse_link_layer(data: Dict[str, Any]) -> Dict[str, Any]:
     """Flatten /topology/linkLayer into nodes keyed by derivedId, and links.
@@ -362,7 +488,47 @@ def parse_link_layer(data: Dict[str, Any]) -> Dict[str, Any]:
 def _wants(part: str, network: Dict[str, Any]) -> bool:
     if part in APPLIANCE_PARTS:
         return "appliance" in network["product_types"]
+    if part == "neighbors":
+        return bool(NEIGHBOR_KINDS & set(network["product_types"]))
     return True
+
+
+def plan_parts(networks: List[Dict[str, Any]], devices: List[Dict[str, Any]],
+               parts: Iterable[str]) -> List[tuple]:
+    """(network, part, extra args) for each per-network read worth making."""
+    serials: Dict[str, List[str]] = {}
+    for d in devices:
+        if d.get("product_type") in NEIGHBOR_KINDS:
+            serials.setdefault(d.get("network_id"), []).append(d["serial"])
+    has_devices = {d.get("network_id") for d in devices}
+    jobs = []
+    for net in networks:
+        for part in parts:
+            if not _wants(part, net):
+                continue
+            if part == "topology" and net["id"] not in has_devices:
+                continue
+            if part == "neighbors":
+                if not serials.get(net["id"]):
+                    continue
+                jobs.append((net, part, (serials[net["id"]],)))
+            else:
+                jobs.append((net, part, ()))
+    return jobs
+
+
+def read_part(ingestor: Any, job: tuple) -> tuple:
+    """Run one planned read: (network, part, value or None, error or None)."""
+    net, part, extra = job
+    try:
+        return net, part, getattr(ingestor, PART_GETTERS[part])(net["id"], *extra), None
+    except MerakiError as e:
+        return net, part, None, e.short
+
+
+def count_reads(jobs: List[tuple]) -> int:
+    """API calls a plan costs: a neighbours job is one per device."""
+    return sum(len(extra[0]) if part == "neighbors" else 1 for _, part, extra in jobs)
 
 
 PART_GETTERS = {
@@ -371,6 +537,7 @@ PART_GETTERS = {
     "static_routes": "get_static_routes",
     "firewall": "get_firewall",
     "topology": "get_topology",
+    "neighbors": "get_neighbors",
 }
 
 
@@ -409,30 +576,22 @@ def scan_organization(
 
     wanted = set(network_ids) if network_ids is not None else None
     chosen = [n for n in networks if wanted is None or n["id"] in wanted]
-    has_devices = {d["network_id"] for d in devices}
-    jobs = [
-        (net, part) for net in chosen for part in parts
-        if _wants(part, net) and (part != "topology" or net["id"] in has_devices)
-    ]
+    jobs = plan_parts(chosen, devices, parts)
     if progress and jobs:
-        progress(f"{org['name']}: {len(jobs)} per-network read{'' if len(jobs) == 1 else 's'} "
+        reads = count_reads(jobs)
+        progress(f"{org['name']}: {reads} read{'' if reads == 1 else 's'} "
                  f"across {len(chosen)} network{'' if len(chosen) == 1 else 's'}")
 
     per_network: Dict[str, Dict[str, Any]] = {n["id"]: {} for n in chosen}
 
-    def one(job):
-        net, part = job
-        try:
-            return net, part, getattr(ingestor, PART_GETTERS[part])(net["id"]), None
-        except MerakiError as e:
-            return net, part, None, e.short
-
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for net, part, value, error in pool.map(one, jobs):
+        for net, part, value, error in pool.map(lambda job: read_part(ingestor, job), jobs):
             if error:
                 warnings.append(f"{net['name']} {part.replace('_', ' ')}: {error}")
             else:
                 per_network[net["id"]][part] = value
+                for e in (value.get("errors") or []) if part == "neighbors" else []:
+                    warnings.append(f"{net['name']} neighbours of {e}")
 
     return {
         "organization_id": org_id,
@@ -442,6 +601,7 @@ def scan_organization(
         # Names for every device in the org: a link from a chosen network can
         # land on a device in one that wasn't chosen.
         "all_device_names": {d["serial"]: d.get("name") or d["serial"] for d in devices},
+        "all_device_macs": {norm_mac(d.get("mac")): d["serial"] for d in devices if norm_mac(d.get("mac"))},
         "devices": [d for d in devices if wanted is None or d["network_id"] in wanted],
         "uplinks": [u for u in uplinks if wanted is None or u["network_id"] in wanted],
         "vpn_statuses": vpn_statuses,

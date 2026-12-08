@@ -3,7 +3,7 @@
 #   MERAKI_SNAPSHOT=samples/demo-snapshot.yaml python app/app.py
 merakimap_snapshot: 1
 taken: "2026-11-30T15:00:00Z"
-merakimap_version: 0.1.0
+merakimap_version: 0.2.0
 organizations:
   - id: "100001"
     name: Example Retail
@@ -1550,6 +1550,330 @@ organizations:
                 serial: null
                 port: Gi1/1
               protocol: cdp
+        neighbors:
+          by_device:
+            Q2HQ-MX01-0001:
+              - port: "3"
+                protocol: lldp
+                name: Meraki MS390-48UX - hq-core-01
+                remote_port: "1"
+                port_description: ""
+                platform: ""
+                description: Meraki MS390-48UX Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.10
+                mac: e0553d4d0c92
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-MX02-0002:
+              - port: "3"
+                protocol: lldp
+                name: Meraki MS390-48UX - hq-core-01
+                remote_port: "2"
+                port_description: ""
+                platform: ""
+                description: Meraki MS390-48UX Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.10
+                mac: e0553d4d0c92
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-CORE-0001:
+              - port: "1"
+                protocol: lldp
+                name: Meraki MX250 - hq-mx-01
+                remote_port: "3"
+                port_description: ""
+                platform: ""
+                description: Meraki MX250 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.1
+                mac: e0553df6fdb4
+                native_vlan: 99
+                capabilities: Router
+              - port: "2"
+                protocol: lldp
+                name: Meraki MX250 - hq-mx-02
+                remote_port: "3"
+                port_description: ""
+                platform: ""
+                description: Meraki MX250 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.2
+                mac: e0553de2de29
+                native_vlan: 99
+                capabilities: Router
+              - port: "23"
+                protocol: cdp
+                name: legacy-asa
+                remote_port: GigabitEthernet1/1
+                port_description: ""
+                platform: Cisco ASA5516
+                description: ""
+                version: 9.8(4)
+                mgmt_ip: 10.10.99.250
+                mac: null
+                native_vlan: null
+                capabilities: Router
+              - port: "24"
+                protocol: lldp
+                name: pbx-01
+                remote_port: eth0
+                port_description: ""
+                platform: Linux 5.15 Asterisk
+                description: Linux 5.15 Asterisk
+                version: ""
+                mgmt_ip: 10.10.20.5
+                mac: null
+                native_vlan: 20
+                capabilities: Other
+              - port: "40"
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: "52"
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+              - port: "45"
+                protocol: "lldp+cdp"
+                name: hq-dist-c9300
+                remote_port: TenGigabitEthernet1/1/1
+                port_description: ""
+                platform: cisco C9300-48P
+                description: "Cisco IOS XE Software, Version 17.09.04a"
+                version: 17.9.4a
+                mgmt_ip: 10.10.99.5
+                mac: a0f8491c2d00
+                native_vlan: 99
+                capabilities: "Router, Bridge"
+              - port: "46"
+                protocol: "lldp+cdp"
+                name: hq-dist-c9300
+                remote_port: TenGigabitEthernet1/1/2
+                port_description: ""
+                platform: cisco C9300-48P
+                description: "Cisco IOS XE Software, Version 17.09.04a"
+                version: 17.9.4a
+                mgmt_ip: 10.10.99.5
+                mac: a0f8491c2d00
+                native_vlan: 99
+                capabilities: "Router, Bridge"
+              - port: "47"
+                protocol: lldp
+                name: Meraki MS120-48LP - hq-access-01
+                remote_port: "49"
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-48LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.11
+                mac: e0553d29e9d1
+                native_vlan: 99
+                capabilities: Bridge
+              - port: "48"
+                protocol: lldp
+                name: Meraki MS120-48LP - hq-access-02
+                remote_port: "49"
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-48LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.12
+                mac: e0553d3dca4c
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-ACC1-0001:
+              - port: "1"
+                protocol: lldp
+                name: Meraki MR46 - hq-ap-01
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR46 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.21
+                mac: e0553d571565
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "2"
+                protocol: lldp
+                name: Meraki MR46 - hq-ap-02
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR46 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.22
+                mac: e0553d4336f8
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "5"
+                protocol: "lldp+cdp"
+                name: SEP00562B000005
+                remote_port: Port 1
+                port_description: ""
+                platform: Cisco IP Phone 8845
+                description: ""
+                version: sip8845_65.14-2-1
+                mgmt_ip: 10.10.20.105
+                mac: null
+                native_vlan: 10
+                capabilities: "Bridge, Telephone"
+              - port: "6"
+                protocol: "lldp+cdp"
+                name: SEP00562B000006
+                remote_port: Port 1
+                port_description: ""
+                platform: Cisco IP Phone 8845
+                description: ""
+                version: sip8845_65.14-2-1
+                mgmt_ip: 10.10.20.106
+                mac: null
+                native_vlan: 10
+                capabilities: "Bridge, Telephone"
+              - port: "7"
+                protocol: "lldp+cdp"
+                name: SEP00562B000007
+                remote_port: Port 1
+                port_description: ""
+                platform: Cisco IP Phone 8845
+                description: ""
+                version: sip8845_65.14-2-1
+                mgmt_ip: 10.10.20.107
+                mac: null
+                native_vlan: 10
+                capabilities: "Bridge, Telephone"
+              - port: "49"
+                protocol: lldp
+                name: Meraki MS390-48UX - hq-core-01
+                remote_port: "47"
+                port_description: ""
+                platform: ""
+                description: Meraki MS390-48UX Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.10
+                mac: e0553d4d0c92
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-ACC2-0002:
+              - port: "1"
+                protocol: lldp
+                name: Meraki MR46 - hq-ap-03
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR46 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.23
+                mac: e0553d70d5a3
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "2"
+                protocol: lldp
+                name: Meraki MR46 - hq-ap-04
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR46 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.24
+                mac: e0553d6b70c2
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "10"
+                protocol: lldp
+                name: Meraki MV72 - hq-lobby-cam
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MV72 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.40
+                mac: e0553d8fbd3d
+                native_vlan: 99
+                capabilities: Station only
+              - port: "12"
+                protocol: "lldp+cdp"
+                name: SEP00562B00000C
+                remote_port: Port 1
+                port_description: ""
+                platform: Cisco IP Phone 8845
+                description: ""
+                version: sip8845_65.14-2-1
+                mgmt_ip: 10.10.20.112
+                mac: null
+                native_vlan: 10
+                capabilities: "Bridge, Telephone"
+              - port: "49"
+                protocol: lldp
+                name: Meraki MS390-48UX - hq-core-01
+                remote_port: "48"
+                port_description: ""
+                platform: ""
+                description: Meraki MS390-48UX Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.10
+                mac: e0553d4d0c92
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-AP01-0001:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS120-48LP - hq-access-01
+                remote_port: Port 1
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-48LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.11
+                mac: e0553d29e9d1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-AP02-0002:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS120-48LP - hq-access-01
+                remote_port: Port 2
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-48LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.11
+                mac: e0553d29e9d1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-AP03-0003:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS120-48LP - hq-access-02
+                remote_port: Port 1
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-48LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.12
+                mac: e0553d3dca4c
+                native_vlan: 99
+                capabilities: Bridge
+            Q2HQ-AP04-0004:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS120-48LP - hq-access-02
+                remote_port: Port 2
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-48LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.12
+                mac: e0553d3dca4c
+                native_vlan: 99
+                capabilities: Bridge
+          errors: []
       L_646829496481100002:
         vlans:
           vlans_enabled: true
@@ -1650,6 +1974,108 @@ organizations:
                 serial: Q2DC-SW02-0002
                 port: "32"
               protocol: lldp
+        neighbors:
+          by_device:
+            Q2DC-MX01-0001:
+              - port: "5"
+                protocol: lldp
+                name: Meraki MS425-32 - dc-sw-01
+                remote_port: "31"
+                port_description: ""
+                platform: ""
+                description: Meraki MS425-32 Cloud Managed
+                version: ""
+                mgmt_ip: 10.20.0.10
+                mac: e0553d324606
+                native_vlan: 99
+                capabilities: Bridge
+              - port: "6"
+                protocol: lldp
+                name: Meraki MS425-32 - dc-sw-02
+                remote_port: "31"
+                port_description: ""
+                platform: ""
+                description: Meraki MS425-32 Cloud Managed
+                version: ""
+                mgmt_ip: 10.20.0.11
+                mac: e0553d26659b
+                native_vlan: 99
+                capabilities: Bridge
+            Q2DC-SW01-0001:
+              - port: "31"
+                protocol: lldp
+                name: Meraki MX450 - dc-mx-01
+                remote_port: "5"
+                port_description: ""
+                platform: ""
+                description: Meraki MX450 Cloud Managed
+                version: ""
+                mgmt_ip: 10.20.0.1
+                mac: e0553d7dcd24
+                native_vlan: 99
+                capabilities: Router
+              - port: "32"
+                protocol: lldp
+                name: Meraki MS425-32 - dc-sw-02
+                remote_port: "32"
+                port_description: ""
+                platform: ""
+                description: Meraki MS425-32 Cloud Managed
+                version: ""
+                mgmt_ip: 10.20.0.11
+                mac: e0553d26659b
+                native_vlan: 99
+                capabilities: Bridge
+              - port: "48"
+                protocol: "lldp+cdp"
+                name: dc-n9k-01
+                remote_port: Ethernet1/49
+                port_description: ""
+                platform: N9K-C93180YC-FX
+                description: Cisco Nexus Operating System (NX-OS) Software 10.3(4a)
+                version: 10.3(4a)
+                mgmt_ip: 10.20.0.2
+                mac: 00a742bb0100
+                native_vlan: 100
+                capabilities: "Router, Bridge"
+            Q2DC-SW02-0002:
+              - port: "31"
+                protocol: lldp
+                name: Meraki MX450 - dc-mx-01
+                remote_port: "6"
+                port_description: ""
+                platform: ""
+                description: Meraki MX450 Cloud Managed
+                version: ""
+                mgmt_ip: 10.20.0.1
+                mac: e0553d7dcd24
+                native_vlan: 99
+                capabilities: Router
+              - port: "32"
+                protocol: lldp
+                name: Meraki MS425-32 - dc-sw-01
+                remote_port: "32"
+                port_description: ""
+                platform: ""
+                description: Meraki MS425-32 Cloud Managed
+                version: ""
+                mgmt_ip: 10.20.0.10
+                mac: e0553d324606
+                native_vlan: 99
+                capabilities: Bridge
+              - port: "48"
+                protocol: "lldp+cdp"
+                name: dc-n9k-02
+                remote_port: Ethernet1/49
+                port_description: ""
+                platform: N9K-C93180YC-FX
+                description: Cisco Nexus Operating System (NX-OS) Software 10.3(4a)
+                version: 10.3(4a)
+                mgmt_ip: 10.20.0.3
+                mac: 00a742bb0200
+                native_vlan: 100
+                capabilities: "Router, Bridge"
+          errors: []
       L_646829496481100003:
         vlans:
           vlans_enabled: true
@@ -1753,6 +2179,97 @@ organizations:
                 serial: Q2CH-AP02-0002
                 port: "0"
               protocol: lldp
+        neighbors:
+          by_device:
+            Q2CH-MX01-0001:
+              - port: "3"
+                protocol: lldp
+                name: Meraki MS120-8LP - chi-sw
+                remote_port: "8"
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-8LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.2
+                mac: e0553df928bf
+                native_vlan: 99
+                capabilities: Bridge
+            Q2CH-SW01-0001:
+              - port: "1"
+                protocol: lldp
+                name: Meraki MR36 - chi-ap-01
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR36 Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.11
+                mac: e0553d174b4c
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "2"
+                protocol: lldp
+                name: Meraki MR36 - chi-ap-02
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR36 Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.12
+                mac: e0553d0368d1
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "5"
+                protocol: "lldp+cdp"
+                name: SEP00562B00001F
+                remote_port: Port 1
+                port_description: ""
+                platform: Cisco IP Phone 8845
+                description: ""
+                version: sip8845_65.14-2-1
+                mgmt_ip: 10.10.20.131
+                mac: null
+                native_vlan: 20
+                capabilities: "Bridge, Telephone"
+              - port: "8"
+                protocol: lldp
+                name: Meraki MX68W - chi-mx
+                remote_port: "3"
+                port_description: ""
+                platform: ""
+                description: Meraki MX68W Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.1
+                mac: e0553db6a39d
+                native_vlan: 99
+                capabilities: Router
+            Q2CH-AP01-0001:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS120-8LP - chi-sw
+                remote_port: Port 1
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-8LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.2
+                mac: e0553df928bf
+                native_vlan: 99
+                capabilities: Bridge
+            Q2CH-AP02-0002:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS120-8LP - chi-sw
+                remote_port: Port 2
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-8LP Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.2
+                mac: e0553df928bf
+                native_vlan: 99
+                capabilities: Bridge
+          errors: []
       L_646829496481100004:
         vlans:
           vlans_enabled: true
@@ -1822,6 +2339,35 @@ organizations:
                 serial: Q2AU-AP01-0001
                 port: "0"
               protocol: lldp
+        neighbors:
+          by_device:
+            Q2AU-MX01-0001:
+              - port: "4"
+                protocol: lldp
+                name: Meraki MR36 - aus-ap-01
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR36 Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.11
+                mac: e0553d445c15
+                native_vlan: 99
+                capabilities: WLAN access point
+            Q2AU-AP01-0001:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MX67C - aus-mx
+                remote_port: Port 4
+                port_description: ""
+                platform: ""
+                description: Meraki MX67C Cloud Managed
+                version: ""
+                mgmt_ip: 10.30.1.1
+                mac: e0553de5b4c4
+                native_vlan: 99
+                capabilities: Router
+          errors: []
       L_646829496481100005:
         vlans:
           vlans_enabled: true
@@ -1891,6 +2437,35 @@ organizations:
                 serial: Q2DE-SW01-0001
                 port: "8"
               protocol: lldp
+        neighbors:
+          by_device:
+            Q2DE-MX01-0001:
+              - port: "3"
+                protocol: lldp
+                name: Meraki MS120-8 - den-sw
+                remote_port: "8"
+                port_description: ""
+                platform: ""
+                description: Meraki MS120-8 Cloud Managed
+                version: ""
+                mgmt_ip: 10.40.1.2
+                mac: e0553d718cb3
+                native_vlan: 99
+                capabilities: Bridge
+            Q2DE-SW01-0001:
+              - port: "8"
+                protocol: lldp
+                name: Meraki MX68 - den-mx
+                remote_port: "3"
+                port_description: ""
+                platform: ""
+                description: Meraki MX68 Cloud Managed
+                version: ""
+                mgmt_ip: 10.40.1.1
+                mac: e0553d3e0791
+                native_vlan: 99
+                capabilities: Router
+          errors: []
       L_646829496481100006:
         vlans:
           vlans_enabled: false
@@ -1926,6 +2501,22 @@ organizations:
               name: null
           errors: []
           links: []
+        neighbors:
+          by_device:
+            Q2SL-MX01-0001:
+              - port: "3"
+                protocol: lldp
+                name: stl-closet-sw
+                remote_port: "24"
+                port_description: ""
+                platform: HP J9773A 2530-24G-PoEP
+                description: "HP J9773A 2530-24G-PoEP Switch, revision YA.16.10"
+                version: ""
+                mgmt_ip: 10.50.0.2
+                mac: 9457a5100c00
+                native_vlan: null
+                capabilities: Bridge
+          errors: []
       L_646829496481100007:
         topology:
           nodes:
@@ -2426,6 +3017,996 @@ organizations:
                 serial: Q2WH-A040-0040
                 port: "0"
               protocol: lldp
+        neighbors:
+          by_device:
+            Q2WH-SW01-0001:
+              - port: "1"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-01
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.1
+                mac: e0553d2f3db9
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "2"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-02
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.2
+                mac: e0553d3b1e24
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "3"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-03
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.3
+                mac: e0553d08fd7f
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "4"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-04
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.4
+                mac: e0553d13581e
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "5"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-05
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.5
+                mac: e0553d20bb45
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "6"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-06
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.6
+                mac: e0553d3498d8
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "7"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-07
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.7
+                mac: e0553d077b83
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "8"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-08
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.8
+                mac: e0553d43d46a
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "9"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-09
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.9
+                mac: e0553d703731
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "10"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-10
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.10
+                mac: e0553de9e48e
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "11"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-11
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.11
+                mac: e0553dda07d5
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "12"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-12
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.12
+                mac: e0553dce2448
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "13"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-13
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.13
+                mac: e0553dfdc713
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "14"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-14
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.14
+                mac: e0553de66272
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "15"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-15
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.15
+                mac: e0553dd58129
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "16"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-16
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.16
+                mac: e0553dc1a2b4
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "17"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-17
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.17
+                mac: e0553df241ef
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "18"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-18
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.18
+                mac: e0553db6ee06
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "19"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-19
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.19
+                mac: e0553d850d5d
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "20"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-20
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.20
+                mac: e0553db7ad4b
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "21"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-21
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.21
+                mac: e0553d844e10
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "22"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-22
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.22
+                mac: e0553d906d8d
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "23"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-23
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.23
+                mac: e0553da38ed6
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "24"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-24
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.24
+                mac: e0553db82bb7
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "25"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-25
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.25
+                mac: e0553d8bc8ec
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "26"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-26
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.26
+                mac: e0553d9feb71
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "27"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-27
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.27
+                mac: e0553dac082a
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "28"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-28
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.28
+                mac: e0553de8a7c3
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "29"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-29
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.29
+                mac: e0553ddb4498
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "30"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-30
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.30
+                mac: e0553d429727
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "31"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-31
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.31
+                mac: e0553d71747c
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "32"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-32
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.32
+                mac: e0553d6557e1
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "33"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-33
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.33
+                mac: e0553d56b4ba
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "34"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-34
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.34
+                mac: e0553d4d11db
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "35"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-35
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.35
+                mac: e0553d7ef280
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "36"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-36
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.36
+                mac: e0553d6ad11d
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "37"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-37
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.37
+                mac: e0553d593246
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "38"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-38
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.38
+                mac: e0553d1d9daf
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "39"
+                protocol: lldp
+                name: Meraki MR57 - wh-ap-39
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR57 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.39
+                mac: e0553d2e7ef4
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "40"
+                protocol: lldp
+                name: Meraki MR86 - wh-ap-40
+                remote_port: port0
+                port_description: ""
+                platform: ""
+                description: Meraki MR86 Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.98.40
+                mac: e0553d0b3fc1
+                native_vlan: 99
+                capabilities: WLAN access point
+              - port: "52"
+                protocol: lldp
+                name: Meraki MS390-48UX - hq-core-01
+                remote_port: "40"
+                port_description: ""
+                platform: ""
+                description: Meraki MS390-48UX Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.10
+                mac: e0553d4d0c92
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A001-0001:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 1
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A002-0002:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 2
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A003-0003:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 3
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A004-0004:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 4
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A005-0005:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 5
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A006-0006:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 6
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A007-0007:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 7
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A008-0008:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 8
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A009-0009:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 9
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A010-0010:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 10
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A011-0011:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 11
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A012-0012:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 12
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A013-0013:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 13
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A014-0014:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 14
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A015-0015:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 15
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A016-0016:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 16
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A018-0018:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 18
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A019-0019:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 19
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A020-0020:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 20
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A021-0021:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 21
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A022-0022:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 22
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A023-0023:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 23
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A024-0024:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 24
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A025-0025:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 25
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A026-0026:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 26
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A027-0027:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 27
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A028-0028:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 28
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A029-0029:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 29
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A030-0030:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 30
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A031-0031:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 31
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A032-0032:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 32
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A034-0034:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 34
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A035-0035:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 35
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A036-0036:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 36
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A037-0037:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 37
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A038-0038:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 38
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A039-0039:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 39
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+            Q2WH-A040-0040:
+              - port: wired0
+                protocol: lldp
+                name: Meraki MS250-48FP - wh-sw-01
+                remote_port: Port 40
+                port_description: ""
+                platform: ""
+                description: Meraki MS250-48FP Cloud Managed
+                version: ""
+                mgmt_ip: 10.10.99.60
+                mac: e0553d7afea1
+                native_vlan: 99
+                capabilities: Bridge
+          errors: []
     warnings: []
   - id: "200002"
     name: Example Labs
@@ -2595,6 +4176,35 @@ organizations:
                 serial: Q2LB-SW01-0001
                 port: "24"
               protocol: lldp
+        neighbors:
+          by_device:
+            Q2LB-MX01-0001:
+              - port: "3"
+                protocol: lldp
+                name: Meraki MS130-24P - lab-sw
+                remote_port: "24"
+                port_description: ""
+                platform: ""
+                description: Meraki MS130-24P Cloud Managed
+                version: ""
+                mgmt_ip: 172.20.0.2
+                mac: e0553d0cef84
+                native_vlan: 99
+                capabilities: Bridge
+            Q2LB-SW01-0001:
+              - port: "24"
+                protocol: lldp
+                name: Meraki MX85 - lab-mx
+                remote_port: "3"
+                port_description: ""
+                platform: ""
+                description: Meraki MX85 Cloud Managed
+                version: ""
+                mgmt_ip: 172.20.0.1
+                mac: e0553d4364a6
+                native_vlan: 99
+                capabilities: Router
+          errors: []
       L_575525651841200002:
         vlans:
           vlans_enabled: true
@@ -2632,4 +4242,8 @@ organizations:
               name: null
           errors: []
           links: []
+        neighbors:
+          by_device:
+            Q2TW-Z401-0001: []
+          errors: []
     warnings: []

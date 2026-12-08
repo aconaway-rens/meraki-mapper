@@ -19,7 +19,8 @@ DEMO = os.path.join(ROOT, "samples", "demo-snapshot.yaml")
 import meraki_client  # noqa: E402
 from meraki_client import DashboardClient, MerakiError, NoApiKey  # noqa: E402
 from meraki_ingest import (  # noqa: E402
-    ALL_PARTS, WEB_PARTS, MerakiIngestor, parse_link_layer, scan_organization, without_secrets,
+    ALL_PARTS, WEB_PARTS, MerakiIngestor, is_endpoint, norm_mac, norm_port, parse_link_layer,
+    parse_lldp_cdp, plan_parts, scan_organization, without_secrets,
 )
 from graph_builder import TopologyGraph  # noqa: E402
 from snapshot import SnapshotIngestor, yaml_dump, yaml_lines, yaml_load  # noqa: E402
@@ -176,6 +177,55 @@ class IngestTests(unittest.TestCase):
         self.assertEqual(out["links"][0]["a"]["port"], "Port 48")
         self.assertEqual(out["links"][0]["b"]["serial"], None)
 
+    def test_parse_lldp_cdp_api_shape(self):
+        # Shape from the getDeviceLldpCdp reference.
+        out = parse_lldp_cdp({"sourceMac": "00:11:22:33:44:55", "ports": {
+            "8": {"deviceMac": "0C:8D:DB:12:34:56",
+                  "lldp": {"systemName": "core-1", "portId": "Gi1/0/8", "managementAddress": "10.0.0.1",
+                           "systemDescription": "Cisco IOS XE\nmore", "systemCapabilities": "Router, Bridge",
+                           "sourcePort": "8", "portVlan": 10},
+                  "cdp": {"deviceId": "core-1.example", "portId": "GigabitEthernet1/0/8",
+                          "platform": "cisco C9300-48P", "version": "17.9", "nativeVlan": 10}},
+            "10": {"cdp": {"deviceId": "SEP001122334455", "portId": "Port 1", "platform": "Cisco IP Phone 8845",
+                           "capabilities": "Host Phone", "address": "10.0.20.5"}},
+            "2": {},
+        }})
+        self.assertEqual([e["port"] for e in out], ["8", "10"])
+        core, phone = out
+        self.assertEqual((core["name"], core["remote_port"], core["protocol"]), ("core-1", "Gi1/0/8", "lldp+cdp"))
+        self.assertEqual((core["platform"], core["mgmt_ip"], core["mac"]), ("cisco C9300-48P", "10.0.0.1", "0c8ddb123456"))
+        self.assertFalse(is_endpoint(core))
+        self.assertEqual((phone["name"], phone["mgmt_ip"], phone["protocol"]), ("SEP001122334455", "10.0.20.5", "cdp"))
+        self.assertTrue(is_endpoint(phone))
+
+    def test_port_and_mac_spellings(self):
+        self.assertEqual(norm_port("GigabitEthernet1/0/8"), norm_port("Gi1/0/8"))
+        self.assertEqual(norm_port("Port 8"), norm_port("8"))
+        self.assertNotEqual(norm_port("Gi1/0/8"), norm_port("Te1/0/8"))
+        self.assertEqual(norm_mac("0c8d.db12.3456"), "0c8ddb123456")
+        self.assertIsNone(norm_mac("core-switch-01"))
+        self.assertIsNone(norm_mac("SEP001122334455"))
+
+    def test_neighbors_one_call_per_device_and_partial_failure(self):
+        c, s = client([
+            ("/devices/Q1/lldpCdp", FakeResponse(body={"ports": {"1": {"lldp": {"systemName": "x", "portId": "2"}}}})),
+            ("/devices/Q2/lldpCdp", FakeResponse(status=404, body={"errors": ["Not found"]}, reason="Not Found")),
+        ])
+        with mock.patch("meraki_ingest.ThreadPoolExecutor") as pool:
+            pool.return_value.__enter__.return_value.map = map
+            out = MerakiIngestor(c).get_neighbors("N_1", ["Q1", "Q2"])
+        self.assertEqual(list(out["by_device"]), ["Q1"])
+        self.assertEqual(len(out["errors"]), 1)
+
+    def test_neighbors_asked_only_of_gear_that_has_ports(self):
+        nets = [{"id": "N1", "name": "a", "product_types": ["camera", "switch"]},
+                {"id": "N2", "name": "b", "product_types": ["camera"]}]
+        devs = [{"serial": "S1", "network_id": "N1", "product_type": "switch"},
+                {"serial": "C1", "network_id": "N1", "product_type": "camera"},
+                {"serial": "C2", "network_id": "N2", "product_type": "camera"}]
+        jobs = [(n["id"], part, extra) for n, part, extra in plan_parts(nets, devs, ["neighbors"])]
+        self.assertEqual(jobs, [("N1", "neighbors", (["S1"],))])
+
     def test_part_failure_is_a_warning_not_a_crash(self):
         ing = SnapshotIngestor(DEMO, warn=lambda m: None)
         org = [o for o in ing.get_organizations() if o["name"] == "Example Retail"][0]
@@ -241,8 +291,35 @@ class GraphTests(unittest.TestCase):
                             for e in self.edges("link")))
 
     def test_non_meraki_neighbours(self):
+        # Each once, whether the link-layer topology, a port report, or both saw it.
         names = sorted(n.data["name"] for n in self.graph.nodes.values() if n.type == "neighbor")
-        self.assertEqual(names, ["legacy-asa", "pbx-01"])
+        self.assertEqual(names, ["dc-n9k-01", "dc-n9k-02", "hq-dist-c9300", "legacy-asa", "pbx-01",
+                                 "stl-closet-sw"])
+
+    def links_between(self, a, b):
+        return [e for e in self.edges("link") if {e.source, e.target} == {a, b}]
+
+    def test_one_edge_per_cable(self):
+        g = self.graph
+        asa = next(n.id for n in g.nodes.values() if n.data.get("name") == "legacy-asa")
+        # Link-layer says Gi1/1, CDP on the port says GigabitEthernet1/1: one cable.
+        (edge,) = self.links_between("dev_Q2HQ-CORE-0001", asa)
+        self.assertEqual(sorted(edge.data["sources"]), ["ports", "topology"])
+        # Reported by the switch, the AP and the link-layer topology, with
+        # the AP's port spelled two ways.
+        self.assertEqual(len(self.links_between("dev_Q2HQ-ACC1-0001", "dev_Q2HQ-AP01-0001")), 1)
+        # Two real cables to the distribution switch stay two.
+        dist = next(n.id for n in g.nodes.values() if n.data.get("name") == "hq-dist-c9300")
+        ports = sorted(e.data["source_port"] for e in self.links_between("dev_Q2HQ-CORE-0001", dist))
+        self.assertEqual(ports, ["45", "46"])
+
+    def test_phones_listed_not_drawn(self):
+        g = self.graph
+        self.assertFalse(any("SEP" in (n.data.get("name") or "") for n in g.nodes.values()))
+        acc = g.nodes["dev_Q2HQ-ACC1-0001"].data
+        self.assertEqual(acc["endpoint_count"], 3)
+        self.assertEqual(sum(1 for e in acc["neighbors"] if e["endpoint"]), 3)
+        self.assertTrue(next(e for e in acc["neighbors"] if e["port"] == "49")["meraki"])
 
     def test_single_org_drops_the_org_box(self):
         g = TopologyGraph()
@@ -286,6 +363,14 @@ class CliTests(unittest.TestCase):
         rows = self.run_cli("neighbors", "--org", "Example Retail", "--network", "Warehouse", "--device", "hq-core-01")
         self.assertEqual(rows[0]["device"], "wh-sw-01")
         self.assertEqual(rows[0]["neighbor"], "hq-core-01")
+
+    def test_neighbors_from_ports_and_endpoint_filter(self):
+        rows = self.run_cli("neighbors", "--org", "Example Retail", "--network", "Datacenter", "--non-meraki")
+        self.assertEqual(sorted((r["device"], r["port"], r["neighbor"]) for r in rows),
+                         [("dc-sw-01", "48", "dc-n9k-01"), ("dc-sw-02", "48", "dc-n9k-02")])
+        rows = self.run_cli("neighbors", "--org", "Example Retail", "--network", "HQ", "--non-meraki",
+                            "--no-endpoints")
+        self.assertEqual(sorted({r["neighbor"] for r in rows}), ["hq-dist-c9300", "legacy-asa", "pbx-01"])
 
     def test_appliance_commands_skip_appliance_less_networks(self):
         rows = self.run_cli("uplinks", "--org", "Example Retail", "--network", "*")

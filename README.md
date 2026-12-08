@@ -24,7 +24,9 @@ else; no topology data leaves the host it runs on.
   organization. Calls are spaced under that, a 429 waits as long as Meraki
   says, and organization-wide endpoints are used wherever Meraki has one, so
   scanning a 200-network org costs a handful of org calls plus a few per
-  network rather than dozens.
+  network rather than dozens. The exception is per-port LLDP/CDP, which
+  Meraki only offers per device: one call per appliance, switch and AP,
+  roughly two minutes for 1,000 of them.
 - **Interactive diagram** using Cytoscape.js compound nodes:
   - Organizations (when several) holding networks holding devices
   - Devices in tiers from the edge inward — appliances, then switches (core
@@ -32,10 +34,13 @@ else; no topology data leaves the host it runs on.
     by product, outlined amber when alerting and dashed red when offline
   - Appliances show each WAN uplink and its state; an HA pair shows which is
     primary and which the spare
-  - **Physical links** from each network's LLDP/CDP topology, port to port,
-    including links between networks (an AP network hanging off a switch
-    network) and to non-Meraki neighbours, drawn as dotted cards named from
-    what they advertise
+  - **Physical links** from each network's LLDP/CDP topology *and* from what
+    every appliance, switch and AP hears on each of its own ports, merged so
+    one cable is one edge, port to port. That includes links between networks
+    (an AP network hanging off a switch network) and non-Meraki gear — a
+    Catalyst core, a Nexus, an HP closet switch, a firewall — drawn as dotted
+    cards with the platform, version and management IP they advertise.
+    Phones and hosts are listed on the switch's detail panel, not drawn
   - **AutoVPN** as one edge per pair of networks, judged from both sides:
     green when both report the other reachable, red when either says
     unreachable, amber when only one side lists the other. Arrows point at the
@@ -132,7 +137,7 @@ writes UTF-16), `--full` to stop long lists being shortened.
 | `vpn` | `--peer`, `--third-party`, `--problems` |
 | `routes` | `--subnet`, `--disabled` |
 | `firewall` | `--port`, `--src`, `--dst`, `--policy`, `--proto`, `--defaults` |
-| `neighbors` (or `links`) | `--device`, `--non-meraki` |
+| `neighbors` (or `links`) | `--device`, `--non-meraki`, `--no-endpoints` (hide phones and hosts) |
 
 ### VPN, both sides checked
 
@@ -195,7 +200,7 @@ Meraki Mapper ships as source — there's no published package or container
 image. Clone the latest release:
 
 ```bash
-git clone --depth 1 --branch v0.1.0 https://github.com/aconaway-rens/meraki-mapper.git
+git clone --depth 1 --branch v0.2.0 https://github.com/aconaway-rens/meraki-mapper.git
 cd meraki-mapper
 ```
 
@@ -203,15 +208,15 @@ Or, without git, download the release tarball (or the zip from the
 [releases page](https://github.com/aconaway-rens/meraki-mapper/releases)):
 
 ```bash
-curl -L https://github.com/aconaway-rens/meraki-mapper/archive/refs/tags/v0.1.0.tar.gz | tar xz
-cd meraki-mapper-0.1.0
+curl -L https://github.com/aconaway-rens/meraki-mapper/archive/refs/tags/v0.2.0.tar.gz | tar xz
+cd meraki-mapper-0.2.0
 ```
 
 To move a clone to a newer release later:
 
 ```bash
 git fetch --tags
-git checkout v0.1.0          # whichever release you're moving to
+git checkout v0.2.0          # whichever release you're moving to
 ```
 
 ## Quick start
@@ -277,7 +282,7 @@ The sidebar reports whose key resolved on page load. Common causes of trouble:
   type that lacks the endpoint, or a permission the key's admin lacks); the
   rest of the scan carries on.
 - **Slow scans** — expected on big orgs: Meraki's limit is ~10 calls/s per
-  org. Lower `MERAKI_MAX_RPS` if other integrations share the org and you see
+  org, and per-port LLDP/CDP is one call per device. Lower `MERAKI_MAX_RPS` if other integrations share the org and you see
   429s in the log.
 - **Other regions** — set `MERAKI_BASE_URL` (China, Canada, India, FedRAMP).
 

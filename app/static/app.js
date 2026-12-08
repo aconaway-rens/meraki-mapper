@@ -1179,8 +1179,11 @@ function showNodeDetail(node) {
     } else if (d.type === 'neighbor') {
         html += item('Name', esc(d.name));
         if (d.platform) html += item('Platform', esc(d.platform));
+        if (d.version) html += item('Version', esc(d.version));
         if (d.mgmt_ip) html += item('Management IP', esc(d.mgmt_ip));
         if (d.mac) html += item('MAC', esc(d.mac));
+        if (d.capabilities) html += item('Capabilities', esc(d.capabilities));
+        if (d.description && d.description !== d.platform) html += item('Description', esc(d.description));
         html += '<div class="detail-item" style="color:#888">Not a Meraki device in this scan — seen over LLDP/CDP.</div>';
     } else if (d.type === 'vpn_peer') {
         html += item('Peer', esc(d.name));
@@ -1201,7 +1204,17 @@ function showNodeDetail(node) {
         html += '<div class="detail-item" style="color:#888">Not scanned — a VPN peer of a network that was. ' +
             'It may be in a network this API key can\'t read, or filtered out of the scan.</div>';
     }
-    const links = d.type === 'device' || d.type === 'neighbor' ? linksOf(node) : [];
+    // A device's own per-port report says the most, phones included; the
+    // drawn links are the fallback when its ports weren't read.
+    if (d.type === 'device' && (d.neighbors || []).length) {
+        const phones = d.endpoint_count ? `, ${d.endpoint_count} phone/host` : '';
+        html += `<div class="detail-item"><span class="detail-label">LLDP/CDP on its ports (${d.neighbors.length}${phones}):</span>` +
+            table(['Port', 'Neighbour', 'Their port', 'VLAN'], d.neighbors.map(function(n) {
+                return [n.port, n.name + (n.meraki ? '' : ' *'), n.remote_port || '', n.native_vlan == null ? '' : n.native_vlan];
+            })) + '<div style="color:#888">* not a Meraki device in this scan. ' +
+            'Platform and IP: click the neighbour, or <code>merakimap neighbors</code>.</div></div>';
+    }
+    const links = d.type === 'neighbor' || (d.type === 'device' && !(d.neighbors || []).length) ? linksOf(node) : [];
     if (links.length) {
         html += `<div class="detail-item"><span class="detail-label">Links (${links.length}):</span>` +
             table(['Port', 'Neighbour', 'Their port', ''], links) + '</div>';
@@ -1228,6 +1241,8 @@ function showEdgeDetail(edge) {
         html += item('Between', esc(`${edge.source().data('name')} → ${edge.target().data('name')}`));
     } else if (d.type === 'link') {
         html += item('Link', esc((d.protocol || '').toUpperCase()));
+        const said = {topology: 'link-layer topology', ports: 'port LLDP/CDP'};
+        if ((d.sources || []).length) html += item('Reported by', esc(d.sources.map(function(x) { return said[x] || x; }).join(', ')));
         html += item(edge.source().data('name') || 'A', `port ${esc(d.source_port || '?')}`);
         html += item(edge.target().data('name') || 'B', `port ${esc(d.target_port || '?')}`);
     }

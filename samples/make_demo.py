@@ -18,6 +18,9 @@ Example Retail
   Branch St Louis spoke with no hubs configured; VLANs off   <- no hubs
   Warehouse      no appliance; 40 APs (collapses at the default limit),
                  uplinked to the HQ core from another network
+  Per-port LLDP/CDP finds gear the link-layer topology doesn't show: a
+  Catalyst distribution switch at HQ, two Nexus switches in the Datacenter,
+  an HP switch behind St Louis's appliance; and IP phones (listed, not drawn)
   HQ also still lists "Branch Retired", a network the scan can't see
                                                               <- not scanned
 Example Labs
@@ -107,6 +110,38 @@ def topo(nodes, links):
         {"a": {"node": a, "serial": out_nodes[a]["serial"], "port": pa},
          "b": {"node": b, "serial": out_nodes[b]["serial"], "port": pb}, "protocol": proto}
         for a, pa, b, pb, proto in links]}
+
+
+def neighbors(reports):
+    """reports: {serial: [(port, remote serial, remote port) or (port, dict)]}.
+
+    A Meraki peer is described the way a Meraki device advertises itself;
+    anything else gives its own fields. Built after every device exists, so
+    a MAC can be looked up.
+    """
+    def entry(port, other, remote_port=None):
+        if isinstance(other, str):
+            d = DEVICES[other]
+            caps = {"wireless": "WLAN access point", "appliance": "Router",
+                    "camera": "Station only"}.get(d["product_type"], "Bridge")
+            return {"port": port, "protocol": "lldp", "name": f"Meraki {d['model']} - {d['name']}",
+                    "remote_port": remote_port, "port_description": "", "platform": "",
+                    "description": f"Meraki {d['model']} Cloud Managed", "version": "",
+                    "mgmt_ip": d["lan_ip"] or "", "mac": d["mac"].replace(":", ""),
+                    "native_vlan": 99, "capabilities": caps}
+        out = {"port": port, "protocol": "lldp", "name": "", "remote_port": "", "port_description": "",
+               "platform": "", "description": "", "version": "", "mgmt_ip": "", "mac": None,
+               "native_vlan": None, "capabilities": ""}
+        out.update(other)
+        return out
+    return {"by_device": {serial: [entry(*r) for r in rows] for serial, rows in reports.items()},
+            "errors": []}
+
+
+def phone(n, vlan=10):
+    return {"protocol": "lldp+cdp", "name": f"SEP00562B0{n:05X}", "remote_port": "Port 1",
+            "platform": "Cisco IP Phone 8845", "version": "sip8845_65.14-2-1",
+            "mgmt_ip": f"10.10.20.{100 + n}", "native_vlan": vlan, "capabilities": "Bridge, Telephone"}
 
 
 # ------------------------------------------------------------ Example Retail
@@ -355,6 +390,80 @@ retail = {
     "vpn_statuses": retail_vpn, "third_party_peers": retail_third_party,
     "per_network": retail_per_network, "warnings": [],
 }
+
+# ------------------------------------------------------ per-port neighbours
+
+DEVICES = {d["serial"]: d for d in retail_devices + labs["devices"]}
+
+retail_per_network[HQ]["neighbors"] = neighbors({
+    "Q2HQ-MX01-0001": [("3", "Q2HQ-CORE-0001", "1")],
+    "Q2HQ-MX02-0002": [("3", "Q2HQ-CORE-0001", "2")],
+    "Q2HQ-CORE-0001": [
+        ("1", "Q2HQ-MX01-0001", "3"), ("2", "Q2HQ-MX02-0002", "3"),
+        ("23", {"protocol": "cdp", "name": "legacy-asa", "remote_port": "GigabitEthernet1/1",
+                "platform": "Cisco ASA5516", "version": "9.8(4)", "mgmt_ip": "10.10.99.250",
+                "capabilities": "Router"}),
+        ("24", {"name": "pbx-01", "remote_port": "eth0", "description": "Linux 5.15 Asterisk",
+                "platform": "Linux 5.15 Asterisk", "mgmt_ip": "10.10.20.5", "capabilities": "Other",
+                "native_vlan": 20}),
+        ("40", "Q2WH-SW01-0001", "52"),
+        # Not in the link-layer topology: found only on the core's own ports.
+        *[(p, {"protocol": "lldp+cdp", "name": "hq-dist-c9300", "remote_port": f"TenGigabitEthernet1/1/{i}",
+               "platform": "cisco C9300-48P", "version": "17.9.4a", "mgmt_ip": "10.10.99.5",
+               "mac": "a0f8491c2d00", "native_vlan": 99, "capabilities": "Router, Bridge",
+               "description": "Cisco IOS XE Software, Version 17.09.04a"})
+          for i, p in ((1, "45"), (2, "46"))],
+        ("47", "Q2HQ-ACC1-0001", "49"), ("48", "Q2HQ-ACC2-0002", "49"),
+    ],
+    "Q2HQ-ACC1-0001": [("1", "Q2HQ-AP01-0001", "port0"), ("2", "Q2HQ-AP02-0002", "port0"),
+                       *[(str(p), phone(p)) for p in (5, 6, 7)], ("49", "Q2HQ-CORE-0001", "47")],
+    "Q2HQ-ACC2-0002": [("1", "Q2HQ-AP03-0003", "port0"), ("2", "Q2HQ-AP04-0004", "port0"),
+                       ("10", "Q2HQ-CAM1-0001", "port0"), ("12", phone(12)), ("49", "Q2HQ-CORE-0001", "48")],
+    **{f"Q2HQ-AP0{i}-000{i}": [("wired0", "Q2HQ-ACC1-0001" if i < 3 else "Q2HQ-ACC2-0002", f"Port {2 - i % 2}")]
+       for i in range(1, 5)},
+})
+retail_per_network[DC]["neighbors"] = neighbors({
+    "Q2DC-MX01-0001": [("5", "Q2DC-SW01-0001", "31"), ("6", "Q2DC-SW02-0002", "31")],
+    **{f"Q2DC-SW0{i}-000{i}": [
+        ("31", "Q2DC-MX01-0001", str(4 + i)), ("32", f"Q2DC-SW0{3 - i}-000{3 - i}", "32"),
+        ("48", {"protocol": "lldp+cdp", "name": f"dc-n9k-0{i}", "remote_port": "Ethernet1/49",
+                "platform": "N9K-C93180YC-FX", "version": "10.3(4a)", "mgmt_ip": f"10.20.0.{1 + i}",
+                "mac": f"00a742bb0{i}00", "native_vlan": 100, "capabilities": "Router, Bridge",
+                "description": "Cisco Nexus Operating System (NX-OS) Software 10.3(4a)"}),
+    ] for i in (1, 2)},
+})
+retail_per_network[CHI]["neighbors"] = neighbors({
+    "Q2CH-MX01-0001": [("3", "Q2CH-SW01-0001", "8")],
+    "Q2CH-SW01-0001": [("1", "Q2CH-AP01-0001", "port0"), ("2", "Q2CH-AP02-0002", "port0"),
+                       ("5", phone(31, 20)), ("8", "Q2CH-MX01-0001", "3")],
+    "Q2CH-AP01-0001": [("wired0", "Q2CH-SW01-0001", "Port 1")],
+    "Q2CH-AP02-0002": [("wired0", "Q2CH-SW01-0001", "Port 2")],
+})
+retail_per_network[AUS]["neighbors"] = neighbors({
+    "Q2AU-MX01-0001": [("4", "Q2AU-AP01-0001", "port0")],
+    "Q2AU-AP01-0001": [("wired0", "Q2AU-MX01-0001", "Port 4")],
+})
+retail_per_network[DEN]["neighbors"] = neighbors({
+    "Q2DE-MX01-0001": [("3", "Q2DE-SW01-0001", "8")],
+    "Q2DE-SW01-0001": [("8", "Q2DE-MX01-0001", "3")],
+})
+retail_per_network[STL]["neighbors"] = neighbors({
+    # No Meraki switch here; the appliance hears an HP switch on its LAN.
+    "Q2SL-MX01-0001": [("3", {"name": "stl-closet-sw", "remote_port": "24", "platform": "HP J9773A 2530-24G-PoEP",
+                              "description": "HP J9773A 2530-24G-PoEP Switch, revision YA.16.10",
+                              "mgmt_ip": "10.50.0.2", "mac": "9457a5100c00", "capabilities": "Bridge"})],
+})
+retail_per_network[WH]["neighbors"] = neighbors({
+    "Q2WH-SW01-0001": [(str(i), f"Q2WH-A{i:03d}-{i:04d}", "port0") for i in range(1, 41)] +
+                      [("52", "Q2HQ-CORE-0001", "40")],
+    **{f"Q2WH-A{i:03d}-{i:04d}": [("wired0", "Q2WH-SW01-0001", f"Port {i}")]
+       for i in range(1, 41) if i not in (17, 33)},
+})
+labs["per_network"][LAB]["neighbors"] = neighbors({
+    "Q2LB-MX01-0001": [("3", "Q2LB-SW01-0001", "24")],
+    "Q2LB-SW01-0001": [("24", "Q2LB-MX01-0001", "3")],
+})
+labs["per_network"][TW1]["neighbors"] = neighbors({"Q2TW-Z401-0001": []})
 
 snapshot = {
     SNAPSHOT_KEY: SNAPSHOT_FORMAT,

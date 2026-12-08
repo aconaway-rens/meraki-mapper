@@ -27,6 +27,7 @@
 │     org-wide:  networks · devices+statuses · uplink statuses         │
 │                VPN statuses · third-party peers                      │
 │     per net:   vlans · siteToSiteVpn · staticRoutes · linkLayer      │
+│     per device (MX/MS/MR/MG): lldpCdp — per-port neighbours          │
 │  TopologyGraph.build_from_scans(scans)          graph_builder.py     │
 │                                                                      │
 │  merakimap.py (CLI) uses the same ingestors and scan_organization,   │
@@ -78,6 +79,14 @@ read here without a library.
   hub.
 - A peer network outside the scan becomes a placeholder rather than a dangling
   edge.
+- Physical links come from two reads: the network's link-layer topology, and
+  each device's per-port LLDP/CDP. A neighbour is a scanned device when its
+  MAC is one (or its management IP is a LAN IP in the same network);
+  otherwise it's a neighbour card, found again by MAC or name so both reads
+  share it. Reports of one cable merge into one edge when a port they both
+  name agrees (port names are compared loosely: `GigabitEthernet1/0/8` is
+  `Gi1/0/8`, `Port 8` is `8`). Phones and hosts — judged from advertised
+  capabilities — are listed on the device, not drawn.
 - Network-level problems (spoke with no hubs, overlapping VPN subnets) are
   attached to the network node, where both the problems list and the drill-down
   read them.

@@ -31,4 +31,10 @@ Planted problems, and where each shows up:
 Also: an LLDP link from the warehouse switch to the HQ core across networks,
 and two non-Meraki neighbours at HQ (a PBX over LLDP, an ASA over CDP).
 
+Per-port LLDP/CDP finds what the link-layer topology doesn't: a Catalyst
+distribution switch on two HQ core ports, a Nexus behind each Datacenter
+switch, and an HP closet switch behind St Louis's appliance. IP phones on
+the HQ and Chicago switches are listed (`neighbors`, device detail) but not
+drawn; `--no-endpoints` hides them.
+
 All addresses are documentation ranges or RFC 1918; serials are made up.

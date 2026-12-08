@@ -3,7 +3,10 @@
 Nesting: organization (when several) > network > devices. Edges:
 
 - ``link``: a physical LLDP/CDP adjacency, between Meraki devices or from one
-  to a neighbour it discovered (an ISP router, a core switch, a phone).
+  to a neighbour it discovered (an ISP router, a core switch, a firewall).
+  Two sources feed it: the network's link-layer topology, and what each
+  device hears on each of its ports. The same cable reported by both, or by
+  both ends, is one edge.
 - ``autovpn``: an AutoVPN tunnel between two networks' appliances, one edge
   per pair, judged from both sides' reachability.
 - ``third_party_vpn``: an appliance's IPsec tunnel to a non-Meraki peer.
@@ -12,9 +15,15 @@ Nesting: organization (when several) > network > devices. Edges:
 import logging
 from typing import Any, Dict, List, Optional
 
-from meraki_ingest import PRODUCT_TIER, find_vpn_overlaps, vpn_subnets
+from meraki_ingest import PRODUCT_TIER, find_vpn_overlaps, is_endpoint, norm_mac, norm_port, vpn_subnets
 
 logger = logging.getLogger(__name__)
+
+def re_ident(text: Any) -> str:
+    """A string safe inside a node ID."""
+    import re
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", str(text or "unknown"))[:60]
+
 
 class GraphNode:
     def __init__(self, node_id: str, node_type: str, label: str, parent: Optional[str] = None,
@@ -84,6 +93,13 @@ class TopologyGraph:
         # serial -> node ID, across every scanned org, so a link can find a
         # device in a neighbouring network.
         self.device_nodes: Dict[str, str] = {}
+        # MAC -> serial for every scanned device: how a port's LLDP/CDP
+        # neighbour is recognised as a Meraki device.
+        self.device_macs: Dict[str, str] = {}
+        # Unordered node pair -> link edge IDs, to merge repeat reports.
+        self.link_index: Dict[frozenset, List[str]] = {}
+        # (network ID, "mac:..." or "name:...") -> neighbour node ID.
+        self.neighbor_keys: Dict[tuple, str] = {}
 
     def add_node(self, node_id: str, node_type: str, label: str, parent: Optional[str] = None,
                  data: Optional[Dict[str, Any]] = None) -> GraphNode:
@@ -220,6 +236,8 @@ class TopologyGraph:
                     "ha_role": (up or {}).get("ha_role") if (up or {}).get("ha_enabled") else None,
                 })
                 self.device_nodes[serial] = node_id
+                if norm_mac(dev.get("mac")):
+                    self.device_macs[norm_mac(dev.get("mac"))] = serial
 
             appliance_of[net_id] = self._primary_appliance(net_id, devices, status, uplinks_by_serial)
 
@@ -229,6 +247,10 @@ class TopologyGraph:
             topo = per_network.get(net["id"], {}).get("topology")
             if topo:
                 self._add_links(net["id"], topo)
+        for net in scan.get("networks", []):
+            heard = per_network.get(net["id"], {}).get("neighbors")
+            if heard:
+                self._add_port_neighbors(net["id"], heard, devices_by_net.get(net["id"], []))
 
         self._add_autovpn(scan, org_node, appliance_of, net_names)
         self._add_third_party(scan, org_node, appliance_of)
@@ -248,10 +270,80 @@ class TopologyGraph:
                 return f"dev_{d['serial']}"
         return f"dev_{appliances[0]['serial']}" if appliances else None
 
+    def _neighbor_node(self, net_id: str, ident: str, info: Dict[str, Any]) -> str:
+        """The node for something LLDP/CDP saw that isn't a scanned device.
+
+        Found again by MAC or by name, so the link-layer topology and a
+        port's own report of the same box share one card per network.
+        """
+        mac = norm_mac(info.get("mac"))
+        name = (info.get("name") or "").strip()
+        keys = [(net_id, f"mac:{mac}")] if mac else []
+        if name:
+            keys.append((net_id, f"name:{name.lower()}"))
+        node_id = next((self.neighbor_keys[k] for k in keys if k in self.neighbor_keys), None)
+        if node_id is None:
+            node_id = f"nbr_{net_id}_{ident}"
+            name = name or info.get("mac") or ident
+            self.add_node(node_id, "neighbor", "", parent=f"net_{net_id}", data={
+                "name": name, "platform": "", "mgmt_ip": "", "mac": info.get("mac"),
+                "serial": None, "tier": 4, "collapsible": True,
+            })
+        data = self.nodes[node_id].data
+        # Fill in what this report knows that the last didn't.
+        for field in ("platform", "mgmt_ip", "mac", "version", "capabilities", "description"):
+            if info.get(field) and not data.get(field):
+                data[field] = info[field]
+        for k in keys:
+            self.neighbor_keys.setdefault(k, node_id)
+        platform = (data.get("platform") or "").splitlines()[0][:40] if data.get("platform") else ""
+        self.nodes[node_id].label = "\n".join(p for p in (data["name"], platform, data.get("mgmt_ip") or "") if p)
+        return node_id
+
+    def _link(self, a: str, pa: Optional[str], b: str, pb: Optional[str], protocol: Optional[str],
+              source: str) -> None:
+        """One edge per cable, however many times it's reported.
+
+        A report matches an existing edge between the same two nodes when a
+        port both name agrees, or when neither names the same end. One
+        agreeing end is enough: an AP calls its own port "wired0" in one API
+        and "0" in another, but the switch port is the same. Two cables
+        between one pair differ at both ends, so they stay two edges.
+        """
+        if not a or not b or a == b:
+            return
+        pa = str(pa) if pa not in (None, "") else None
+        pb = str(pb) if pb not in (None, "") else None
+        for eid in self.link_index.get(frozenset((a, b)), []):
+            edge = self.edges[eid]
+            ports = {edge.source: edge.data.get("source_port"), edge.target: edge.data.get("target_port")}
+            compared = [norm_port(new) == norm_port(ports[node])
+                        for node, new in ((a, pa), (b, pb)) if new and ports.get(node)]
+            if compared and not any(compared):
+                continue
+            for node, new in ((a, pa), (b, pb)):
+                key = "source_port" if node == edge.source else "target_port"
+                if new and not edge.data.get(key):
+                    edge.data[key] = new
+            protocols = set(filter(None, (edge.data.get("protocol") or "").split("+")))
+            protocols.update(filter(None, (protocol or "").split("+")))
+            edge.data["protocol"] = "+".join(sorted(protocols))
+            if source not in edge.data["sources"]:
+                edge.data["sources"].append(source)
+            edge.data["label"] = f"{edge.data.get('source_port') or '?'} — {edge.data.get('target_port') or '?'}"
+            return
+        edge = self.add_edge(a, b, "link", {
+            "protocol": protocol,
+            "source_port": pa,
+            "target_port": pb,
+            "label": f"{pa or '?'} — {pb or '?'}",
+            "sources": [source],
+        })
+        self.link_index.setdefault(frozenset((a, b)), []).append(edge.id)
+
     def _add_links(self, net_id: str, topo: Dict[str, Any]) -> None:
-        net_node = f"net_{net_id}"
+        """Links from a network's link-layer topology."""
         nodes = topo.get("nodes") or {}
-        seen = set()
 
         def end_node(end: Dict[str, Any]) -> Optional[str]:
             serial = end.get("serial")
@@ -261,37 +353,48 @@ class TopologyGraph:
             if info.get("serial") and info["serial"] in self.device_nodes:
                 return self.device_nodes[info["serial"]]
             # Something LLDP/CDP saw that isn't a device in this scan.
-            node_id = f"nbr_{net_id}_{end.get('node')}"
-            if node_id not in self.nodes:
-                name = info.get("name") or end.get("node") or "neighbour"
-                platform = (info.get("platform") or "").splitlines()[0][:40] if info.get("platform") else ""
-                label = "\n".join(p for p in (name, platform, info.get("mgmt_ip") or "") if p)
-                self.add_node(node_id, "neighbor", label, parent=net_node, data={
-                    "name": name,
-                    "platform": info.get("platform") or "",
-                    "mgmt_ip": info.get("mgmt_ip") or "",
-                    "mac": info.get("mac"),
-                    "serial": info.get("serial"),
-                    "tier": 4,
-                    "collapsible": True,
-                })
-            return node_id
+            return self._neighbor_node(net_id, str(end.get("node")), {
+                **info, "name": info.get("name") or end.get("node") or "neighbour"})
 
         for link in topo.get("links") or []:
-            a, b = end_node(link["a"]), end_node(link["b"])
-            if not a or not b or a == b:
+            self._link(end_node(link["a"]), link["a"].get("port"), end_node(link["b"]), link["b"].get("port"),
+                       link.get("protocol"), "topology")
+
+    def _add_port_neighbors(self, net_id: str, heard: Dict[str, Any], devices: List[Dict[str, Any]]) -> None:
+        """Links from what each device hears on its own ports.
+
+        A neighbour is a scanned Meraki device when its MAC is one, or when
+        it advertises a management IP that a device in this network has
+        (LAN IPs repeat between branches, so only within the network).
+        Phones and hosts are listed on the device, not drawn.
+        """
+        by_ip = {d["lan_ip"]: d["serial"] for d in devices if d.get("lan_ip")}
+        for serial, entries in (heard.get("by_device") or {}).items():
+            local = self.device_nodes.get(serial)
+            if not local:
                 continue
-            key = frozenset(((a, link["a"].get("port")), (b, link["b"].get("port"))))
-            if key in seen:
-                continue
-            seen.add(key)
-            pa, pb = link["a"].get("port"), link["b"].get("port")
-            self.add_edge(a, b, "link", {
-                "protocol": link.get("protocol"),
-                "source_port": pa,
-                "target_port": pb,
-                "label": f"{pa or '?'} — {pb or '?'}",
-            })
+            listed = []
+            for e in entries or []:
+                remote_serial = self.device_macs.get(e.get("mac") or "") or by_ip.get(e.get("mgmt_ip") or "")
+                if remote_serial == serial:
+                    remote_serial = None
+                remote = self.device_nodes.get(remote_serial) if remote_serial else None
+                endpoint = not remote and is_endpoint(e)
+                listed.append({
+                    "port": e.get("port"), "protocol": e.get("protocol"),
+                    "name": self.nodes[remote].data.get("name") if remote else e.get("name"),
+                    "remote_port": e.get("remote_port"), "platform": e.get("platform"),
+                    "mgmt_ip": e.get("mgmt_ip"), "native_vlan": e.get("native_vlan"),
+                    "capabilities": e.get("capabilities"), "meraki": bool(remote), "endpoint": endpoint,
+                })
+                if endpoint:
+                    continue
+                if not remote:
+                    ident = e.get("mac") or re_ident(e.get("name") or e.get("port"))
+                    remote = self._neighbor_node(net_id, ident, e)
+                self._link(local, e.get("port"), remote, e.get("remote_port"), e.get("protocol"), "ports")
+            self.nodes[local].data["neighbors"] = listed
+            self.nodes[local].data["endpoint_count"] = sum(1 for x in listed if x["endpoint"])
 
     def _external_network(self, org_node: str, net_id: str, name: str) -> str:
         """A placeholder for a VPN peer network this scan didn't read."""
