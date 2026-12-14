@@ -377,6 +377,46 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Warehouse", {r["network"] for r in rows})
 
 
+class AppTests(unittest.TestCase):
+    """The web app with no API key and no MERAKI_SNAPSHOT: the demo is one click away."""
+
+    def setUp(self):
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("MERAKI_DASHBOARD_API_KEY", "MERAKI_API_KEY", "MERAKI_SNAPSHOT")}
+        patcher = mock.patch.dict(os.environ, env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        import app as webapp
+        self.webapp = webapp
+        # Whatever key app/.env holds on this machine, act as if there's none.
+        nokey = mock.patch.object(webapp, "MerakiIngestor", side_effect=NoApiKey("No Meraki API key"))
+        nokey.start()
+        self.addCleanup(nokey.stop)
+        webapp._ingestor = None
+        webapp.current_graph = None
+        self.addCleanup(setattr, webapp, "_ingestor", None)
+        self.client = webapp.app.test_client()
+
+    def test_no_key_offers_the_demo(self):
+        res = self.client.get("/api/identity")
+        self.assertEqual(res.status_code, 503)
+        self.assertTrue(res.get_json()["demo_available"])
+
+    def test_demo_then_back_to_api(self):
+        self.assertEqual(self.client.post("/api/source", json={"source": "demo"}).status_code, 200)
+        ident = self.client.get("/api/identity").get_json()
+        self.assertEqual(ident["source"], "snapshot")
+        scan = self.client.post("/api/scan", json={"org_ids": ["100001"]}).get_json()
+        self.assertEqual(scan["status"], "success")
+        # No key, so back to the API fails and the demo stays in place.
+        self.assertEqual(self.client.post("/api/source", json={"source": "api"}).status_code, 503)
+        self.assertEqual(self.client.get("/api/identity").get_json()["source"], "snapshot")
+
+    def test_source_takes_no_path(self):
+        res = self.client.post("/api/source", json={"source": "/etc/passwd"})
+        self.assertEqual(res.status_code, 400)
+
+
 class SnapshotTests(unittest.TestCase):
     def test_not_a_snapshot(self):
         from snapshot import SnapshotError

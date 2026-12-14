@@ -153,6 +153,10 @@
                 <h3>Meraki Mapper <span class="version">v{{ version }}</span></h3>
                 <div id="authStatus" class="status">Checking Meraki API key…</div>
                 <div id="sourceInfo" style="display:none; font-size:11px; color:#777; margin-bottom:8px; word-break:break-all;"></div>
+                <div id="sourceSwitch" style="display:none;">
+                    <button id="sourceButton" onclick="switchSource(this.dataset.source)" style="width:100%;"></button>
+                    <div id="sourceHint" style="font-size:11px; color:#777; margin-top:6px;"></div>
+                </div>
             </div>
 
             <div class="section">

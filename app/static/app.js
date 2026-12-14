@@ -64,13 +64,18 @@ function showStatus(elementId, message, type = 'info') {
  */
 async function checkIdentity() {
     showStatus('authStatus', 'Checking Meraki API key…', 'loading');
+    let data = {};
     try {
         const res = await fetch('/api/identity');
-        const data = await res.json();
+        data = await res.json();
         if (!res.ok || !data.authenticated) throw new Error(data.error || 'No Meraki source available');
 
         const info = document.getElementById('sourceInfo');
-        if (data.source === 'snapshot') {
+        const demo = data.source === 'snapshot' && /demo-snapshot\.yaml$/.test(data.identity || '');
+        if (demo) {
+            showStatus('authStatus', 'Demo data: a fictional estate (no API calls)', 'success');
+            info.textContent = '';
+        } else if (data.source === 'snapshot') {
             showStatus('authStatus', `Reading ${data.identity} (no API calls)`, 'success');
             info.textContent = `Taken ${data.taken} by merakimap ${data.version}`;
         } else {
@@ -78,10 +83,47 @@ async function checkIdentity() {
             info.textContent = [data.email, data.base_url].filter(Boolean).join(' · ');
         }
         info.style.display = info.textContent ? 'block' : 'none';
+        showSourceSwitch(demo ? 'api' : null);
         return true;
     } catch (e) {
         showStatus('authStatus', `No Meraki access: ${e.message}`, 'error');
+        showSourceSwitch(data.demo_available ? 'demo' : null);
         return false;
+    }
+}
+
+/** Offer the other source: the bundled demo when there's no key, the API when on the demo. */
+function showSourceSwitch(target) {
+    const box = document.getElementById('sourceSwitch');
+    const btn = document.getElementById('sourceButton');
+    box.style.display = target ? 'block' : 'none';
+    if (!target) return;
+    btn.dataset.source = target;
+    btn.textContent = target === 'demo' ? 'Use demo data' : 'Use my API key';
+    document.getElementById('sourceHint').textContent = target === 'demo'
+        ? 'Explore the app on a fictional Meraki estate, no key needed.'
+        : 'Reads Meraki with the key in app/.env or the environment.';
+}
+
+async function switchSource(source) {
+    const btn = document.getElementById('sourceButton');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/source', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source: source }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not switch');
+        // The graph on screen came from the other source.
+        resetGraphView();
+        scannedOrgs = [];
+        document.getElementById('scanStatus').style.display = 'none';
+        if (await checkIdentity()) loadOrganizations();
+    } catch (e) {
+        showStatus('authStatus', `No Meraki access: ${e.message}`, 'error');
+    } finally {
+        btn.disabled = false;
     }
 }
 
@@ -1294,19 +1336,23 @@ async function exportGraphJson() {
     }
 }
 
+function resetGraphView() {
+    if (cy) cy.elements().remove();
+    drillDownActive = false;
+    allNetworks = [];
+    selectedNetworks = new Set();
+    expandedNetworks = new Set();
+    ['netFilterSection', 'netStatus', 'exportSection', 'graphInfo', 'problemSection',
+     'detailSection', 'selectionSection', 'limitSection'].forEach(function(id) {
+        document.getElementById(id).style.display = 'none';
+    });
+    document.getElementById('diagramTitle').textContent = 'Meraki Topology';
+}
+
 async function clearGraph() {
     try {
         await fetch('/api/graph/clear', { method: 'POST' });
-        if (cy) cy.elements().remove();
-        drillDownActive = false;
-        allNetworks = [];
-        selectedNetworks = new Set();
-        expandedNetworks = new Set();
-        ['netFilterSection', 'netStatus', 'exportSection', 'graphInfo', 'problemSection',
-         'detailSection', 'selectionSection', 'limitSection'].forEach(function(id) {
-            document.getElementById(id).style.display = 'none';
-        });
-        document.getElementById('diagramTitle').textContent = 'Meraki Topology';
+        resetGraphView();
         showStatus('scanStatus', 'Graph cleared', 'success');
     } catch (e) {
         showStatus('scanStatus', `Error: ${e.message}`, 'error');

@@ -83,12 +83,14 @@ else; no topology data leaves the host it runs on.
 ## Try it without a key
 
 A fictional two-organization estate with problems planted in it ships in
-[`samples/`](samples/README.md):
+[`samples/`](samples/README.md). Start the app without a key and click
+**Use demo data** in the sidebar; **Use my API key** switches back once a key
+is set.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r app/requirements.txt
-MERAKI_SNAPSHOT=samples/demo-snapshot.yaml python app/app.py      # http://127.0.0.1:8080
+python app/app.py                                                  # http://127.0.0.1:8080
 python app/merakimap.py vpn --file samples/demo-snapshot.yaml --network '*' --problems
 ```
 
@@ -197,10 +199,10 @@ same for the web app.
 ## Get it
 
 Meraki Mapper ships as source — there's no published package or container
-image. Clone the latest release:
+image. Clone it (`main` is always the latest release):
 
 ```bash
-git clone --depth 1 --branch v0.2.0 https://github.com/aconaway-rens/meraki-mapper.git
+git clone https://github.com/aconaway-rens/meraki-mapper.git
 cd meraki-mapper
 ```
 
@@ -212,11 +214,10 @@ curl -L https://github.com/aconaway-rens/meraki-mapper/archive/refs/tags/v0.2.0.
 cd meraki-mapper-0.2.0
 ```
 
-To move a clone to a newer release later:
+To update a clone later:
 
 ```bash
-git fetch --tags
-git checkout v0.2.0          # whichever release you're moving to
+git pull
 ```
 
 ## Quick start
@@ -246,8 +247,10 @@ Open http://127.0.0.1:8080. Override the bind with `HOST` / `PORT`.
 Every dependency is pure Python, so x64 and ARM (Windows on ARM included)
 install the same way — no compiler needed.
 
-To draw the demo instead, set the snapshot first — `MERAKI_SNAPSHOT=samples/demo-snapshot.yaml python app/app.py`,
-or in PowerShell `$env:MERAKI_SNAPSHOT="samples\demo-snapshot.yaml"; python app\app.py`.
+No key yet? Start it anyway and click **Use demo data**. To open straight
+into a snapshot (the demo or a customer's `merakimap export`), set
+`MERAKI_SNAPSHOT` in `app/.env` or the same window before starting:
+PowerShell `$env:MERAKI_SNAPSHOT="samples\demo-snapshot.yaml"; python app\app.py`.
 
 ### Docker
 

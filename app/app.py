@@ -6,7 +6,8 @@ who can reach this app's port reads Meraki as that key, so bind it to
 localhost or a trusted network.
 
 Set MERAKI_SNAPSHOT to a ``merakimap export`` file to draw that instead —
-no key, no network access, the same diagram.
+no key, no network access, the same diagram. Without either, the sidebar
+offers the bundled demo snapshot (POST /api/source).
 """
 
 import logging
@@ -38,6 +39,10 @@ current_graph = None
 current_org_ids = []
 _ingestor = None
 _ingestor_lock = threading.Lock()
+
+# The bundled demo: samples/ beside app/ (in Docker, /samples beside /app).
+DEMO_SNAPSHOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             "samples", "demo-snapshot.yaml")
 
 
 def get_ingestor():
@@ -84,11 +89,37 @@ def health():
 @app.route("/api/identity", methods=["GET"])
 def identity():
     """Whose key the app is reading with, or which snapshot it's reading."""
+    demo = os.path.exists(DEMO_SNAPSHOT)
     try:
-        return jsonify(get_ingestor().describe())
+        return jsonify({**get_ingestor().describe(), "demo_available": demo})
     except (MerakiError, SnapshotError) as e:
         logger.error(f"No usable Meraki source: {e}")
-        return jsonify({"authenticated": False, "error": str(e)}), 503
+        return jsonify({"authenticated": False, "error": str(e), "demo_available": demo}), 503
+
+
+@app.route("/api/source", methods=["POST"])
+def set_source():
+    """Switch what the app reads: ``demo`` (the bundled snapshot) or ``api``.
+
+    Only the bundled file can be chosen here, never a path from the request.
+    Switching drops the current graph, which came from the other source.
+    """
+    global _ingestor, current_graph, current_org_ids
+    source = (request.get_json(silent=True) or {}).get("source")
+    if source not in ("demo", "api"):
+        return jsonify({"error": "source must be 'demo' or 'api'"}), 400
+    with _ingestor_lock:
+        try:
+            if source == "demo":
+                _ingestor = SnapshotIngestor(DEMO_SNAPSHOT, warn=logger.warning)
+            else:
+                path = os.getenv("MERAKI_SNAPSHOT")
+                _ingestor = SnapshotIngestor(resolve_snapshot(path), warn=logger.warning) if path else MerakiIngestor()
+        except (MerakiError, SnapshotError) as e:
+            return jsonify({"error": str(e)}), 503
+        current_graph, current_org_ids = None, []
+    logger.info(f"Source switched to {source}")
+    return jsonify({"status": "ok", "source": source})
 
 
 @app.route("/api/organizations", methods=["GET"])
